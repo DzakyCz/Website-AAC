@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -11,42 +11,61 @@ const EASE_ENTER = "power3.out";
 const NAV_SCRUB_DISTANCE = 190;
 
 /**
- * Drives the navbar's pill -> full-bar transition.
- *
- * GSAP scrubs a single custom property, `--nav-p` (0 at rest, 1 once the page
- * has scrolled past NAV_SCRUB_DISTANCE). Every visual difference between the
- * two states is derived from that one number in CSS, so the tween touches one
- * property instead of six and the header's children never reflow.
+ * How far the bar takes to morph, never more than the page can actually
+ * scroll. A short page (a tall window, or a tab with little content) has less
+ * than NAV_SCRUB_DISTANCE of scroll in it; without this clamp the bar could
+ * never finish and sat stuck part-way, half pill and half bar.
  */
-function navbarTransition(header) {
-  if (!header) return;
-
-  // The trigger is the document, not the header: the header is sticky, so as
-  // its own trigger it sits at the viewport top forever and the start
-  // condition is true at every scroll position.
-  gsap.to(header, {
-    "--nav-p": 1,
-    ease: "none",
-    scrollTrigger: {
-      trigger: document.documentElement,
-      start: "top top",
-      end: `top top-=${NAV_SCRUB_DISTANCE}`,
-      scrub: 0.3,
-      invalidateOnRefresh: true,
-    },
-  });
+function navScrubDistance() {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  return Math.max(1, Math.min(NAV_SCRUB_DISTANCE, scrollable));
 }
 
-/** Same state change, but stepped instead of scrubbed. */
-function navbarTransitionReduced(header) {
-  if (!header) return;
+/** Where the bar should be for a given scroll position: 0 pill, 1 full bar. */
+function navProgress() {
+  return Math.min(1, Math.max(0, window.scrollY / navScrubDistance()));
+}
 
-  ScrollTrigger.create({
-    trigger: document.documentElement,
-    start: `top top-=${NAV_SCRUB_DISTANCE}`,
-    end: "max",
-    onToggle: ({ isActive }) => gsap.set(header, { "--nav-p": isActive ? 1 : 0 }),
-  });
+/**
+ * Drives the navbar's pill -> full-bar transition.
+ *
+ * `--nav-p` is computed straight from window.scrollY rather than from a
+ * ScrollTrigger scrub. ScrollTrigger has to measure the document and cache
+ * start/end, and a stale cache left the bar showing as a pill while the page
+ * sat at the footer. This reads the scroll position itself every time, so
+ * there is no cached measurement that can disagree with where the page is.
+ * GSAP still does the interpolation, through quickTo.
+ */
+function navbarTransition(header) {
+  if (!header) return undefined;
+
+  const setProgress = gsap.quickTo(header, "--nav-p", { duration: 0.3, ease: "none" });
+  const update = () => setProgress(navProgress());
+
+  gsap.set(header, { "--nav-p": navProgress() });
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+
+  return () => {
+    window.removeEventListener("scroll", update);
+    window.removeEventListener("resize", update);
+  };
+}
+
+/** Same state change, but stepped instead of eased. */
+function navbarTransitionReduced(header) {
+  if (!header) return undefined;
+
+  const update = () => gsap.set(header, { "--nav-p": navProgress() < 1 ? 0 : 1 });
+
+  update();
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+
+  return () => {
+    window.removeEventListener("scroll", update);
+    window.removeEventListener("resize", update);
+  };
 }
 
 /**
@@ -128,6 +147,69 @@ function sectionRevealsReduced(scope) {
 }
 
 /**
+ * Animates the move from one tab to the next.
+ *
+ * React would swap the markup in one frame, so the outgoing page would simply
+ * vanish. This holds the swap back: the current page leaves, the new one is
+ * mounted while nothing is on screen, then it arrives. `displayedTab` is what
+ * the markup renders; `activeTab` is what the nav highlights, so the link
+ * responds to the click at once even though the page follows a moment later.
+ */
+export function usePageTransition(activeTab) {
+  const [displayedTab, setDisplayedTab] = useState(activeTab);
+  const mainRef = useRef(null);
+  const firstRender = useRef(true);
+
+  useEffect(() => {
+    if (activeTab === displayedTab) return undefined;
+    const main = mainRef.current;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Under reduced motion the page simply changes, with no movement at all.
+    if (!main || reduced) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      setDisplayedTab(activeTab);
+      return undefined;
+    }
+
+    const leaving = gsap.to(main, {
+      opacity: 0,
+      y: -12,
+      duration: 0.18,
+      ease: "power2.in",
+      onComplete: () => {
+        // A new page starts at its top, never half way down the last one.
+        window.scrollTo({ top: 0, behavior: "auto" });
+        setDisplayedTab(activeTab);
+      },
+    });
+
+    return () => leaving.kill();
+  }, [activeTab, displayedTab]);
+
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    // The first page is introduced by the hero entrance, not by a transition.
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    if (!main) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set(main, { opacity: 1, y: 0 });
+      return;
+    }
+    gsap.fromTo(
+      main,
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.42, ease: EASE_ENTER, clearProps: "opacity,transform" },
+    );
+  }, [displayedTab]);
+
+  return { displayedTab, mainRef };
+}
+
+/**
  * Mounts every animation on the page and tears it down with the component.
  *
  * `activeTab` is a dependency because switching tabs swaps out the whole main
@@ -150,23 +232,36 @@ export function useSiteMotion(activeTab) {
         },
         (mediaContext) => {
           const scope = rootRef.current;
-          if (!scope) return;
+          if (!scope) return undefined;
 
           if (mediaContext.conditions.reduced) {
-            navbarTransitionReduced(headerRef.current);
+            const stop = navbarTransitionReduced(headerRef.current);
             heroEntranceReduced(scope);
             sectionRevealsReduced(scope);
-            return;
+            return stop;
           }
 
-          navbarTransition(headerRef.current);
+          const stop = navbarTransition(headerRef.current);
           heroEntrance(scope);
           sectionReveals(scope);
+          // Returned so matchMedia unbinds the navbar's scroll listener when
+          // the media query flips or the context is reverted.
+          return stop;
         },
       );
     }, rootRef);
 
-    return () => context.revert();
+    // The reveals still measure the document, and its height is not final
+    // until the tab has been laid out and its images have arrived.
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    const onLoad = () => ScrollTrigger.refresh();
+    window.addEventListener("load", onLoad);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("load", onLoad);
+      context.revert();
+    };
   }, [activeTab]);
 
   return { headerRef, rootRef };

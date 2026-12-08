@@ -8,22 +8,22 @@ export const ALL_ZONES = [
 ];
 
 export const PRICELIST_DATA = [
-  { id: "SEM-1", category: "Seminar", categoryLabel: "A. Kegiatan Seminar", name: "Ruang Event Hall + Lobby Bawah", unit: "Hari", price: 8500000, zones: ["Event Hall", "Lobby Bawah"] },
-  { id: "SEM-2", category: "Seminar", categoryLabel: "A. Kegiatan Seminar", name: "Lobby VIP", unit: "Hari", price: 1000000, zones: ["Lobby VIP"] },
-  { id: "SEM-3", category: "Seminar", categoryLabel: "A. Kegiatan Seminar", name: "Ruang VIP", unit: "Hari", price: 4000000, zones: ["Ruang VIP"] },
-  { id: "SEM-5", category: "Seminar", categoryLabel: "A. Kegiatan Seminar", name: "Flamboyan Lantai III", unit: "Hari", price: 3500000, zones: ["Flamboyan Lt. III"] },
-  { id: "RES-1", category: "Resepsi", categoryLabel: "B. Kegiatan Resepsi", name: "Paket I (Ruang Event Hall + Lobby Bawah + Lobby VIP + Ruang VIP)", unit: "Hari", price: 18000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP", "Ruang VIP"] },
-  { id: "RES-2", category: "Resepsi", categoryLabel: "B. Kegiatan Resepsi", name: "Paket II (Ruang Event Hall + Lobby Bawah + Lobby VIP)", unit: "Hari", price: 15000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"] },
-  { id: "RES-3", category: "Resepsi", categoryLabel: "B. Kegiatan Resepsi", name: "Paket III (Ruang Event Hall + Lobby Bawah)", unit: "Hari", price: 12000000, zones: ["Event Hall", "Lobby Bawah"] },
-  { id: "PAM-1", category: "Pameran", categoryLabel: "C. Kegiatan Pameran", name: "Ruang Event Hall", unit: "Hari", price: 7000000, zones: ["Event Hall"] },
-  { id: "PAM-2", category: "Pameran", categoryLabel: "C. Kegiatan Pameran", name: "Lobby Bawah", unit: "Hari", price: 3300000, zones: ["Lobby Bawah"] },
-  { id: "PAM-4", category: "Pameran", categoryLabel: "C. Kegiatan Pameran", name: "Lobby VIP", unit: "Hari", price: 2750000, zones: ["Lobby VIP"] },
-  { id: "PAM-5", category: "Pameran", categoryLabel: "C. Kegiatan Pameran", name: "Ruang VIP", unit: "Hari", price: 4000000, zones: ["Ruang VIP"] },
-  { id: "PAM-6", category: "Pameran", categoryLabel: "C. Kegiatan Pameran", name: "Pemasangan di Luar Gedung", unit: "Hari", price: 2000000, zones: ["Area Luar Gedung"] },
-  { id: "WIS-1", category: "Wisuda", categoryLabel: "D. Kegiatan Wisuda", name: "Paket I (Ruang Event Hall + Lobby Bawah + Lobby VIP + Ruang VIP)", unit: "Hari", price: 15000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP", "Ruang VIP"] },
-  { id: "WIS-2", category: "Wisuda", categoryLabel: "D. Kegiatan Wisuda", name: "Paket II (Ruang Event Hall + Lobby Bawah + Lobby VIP)", unit: "Hari", price: 12000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"] },
-  { id: "WIS-3", category: "Wisuda", categoryLabel: "D. Kegiatan Wisuda", name: "Paket III (Ruang Event Hall + Lobby Bawah)", unit: "Hari", price: 10000000, zones: ["Event Hall", "Lobby Bawah"] },
-  { id: "KON-ALL", category: "Komersil", categoryLabel: "E. Komersil (Konser)", name: "Event Hall + Lobby Bawah + Lobby VIP", unit: "Jam (H-1 & Hari-H)", priceH1: 1000000, priceDay: 1500000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"], isConcert: true },
+  { id: "SEM-1", category: "Seminar", categoryLabel: "Kegiatan Seminar", name: "Ruang Event Hall + Lobby Bawah", unit: "Hari", price: 8500000, zones: ["Event Hall", "Lobby Bawah"] },
+  { id: "SEM-2", category: "Seminar", categoryLabel: "Kegiatan Seminar", name: "Lobby VIP", unit: "Hari", price: 1000000, zones: ["Lobby VIP"] },
+  { id: "SEM-3", category: "Seminar", categoryLabel: "Kegiatan Seminar", name: "Ruang VIP", unit: "Hari", price: 4000000, zones: ["Ruang VIP"] },
+  { id: "SEM-5", category: "Seminar", categoryLabel: "Kegiatan Seminar", name: "Flamboyan Lantai III", unit: "Hari", price: 3500000, zones: ["Flamboyan Lt. III"] },
+  { id: "RES-1", category: "Resepsi", categoryLabel: "Kegiatan Resepsi", name: "Paket I (Ruang Event Hall + Lobby Bawah + Lobby VIP + Ruang VIP)", unit: "Hari", price: 18000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP", "Ruang VIP"] },
+  { id: "RES-2", category: "Resepsi", categoryLabel: "Kegiatan Resepsi", name: "Paket II (Ruang Event Hall + Lobby Bawah + Lobby VIP)", unit: "Hari", price: 15000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"] },
+  { id: "RES-3", category: "Resepsi", categoryLabel: "Kegiatan Resepsi", name: "Paket III (Ruang Event Hall + Lobby Bawah)", unit: "Hari", price: 12000000, zones: ["Event Hall", "Lobby Bawah"] },
+  { id: "PAM-1", category: "Pameran", categoryLabel: "Kegiatan Pameran", name: "Ruang Event Hall", unit: "Hari", price: 7000000, zones: ["Event Hall"] },
+  { id: "PAM-2", category: "Pameran", categoryLabel: "Kegiatan Pameran", name: "Lobby Bawah", unit: "Hari", price: 3300000, zones: ["Lobby Bawah"] },
+  { id: "PAM-4", category: "Pameran", categoryLabel: "Kegiatan Pameran", name: "Lobby VIP", unit: "Hari", price: 2750000, zones: ["Lobby VIP"] },
+  { id: "PAM-5", category: "Pameran", categoryLabel: "Kegiatan Pameran", name: "Ruang VIP", unit: "Hari", price: 4000000, zones: ["Ruang VIP"] },
+  { id: "PAM-6", category: "Pameran", categoryLabel: "Kegiatan Pameran", name: "Pemasangan di Luar Gedung", unit: "Hari", price: 2000000, zones: ["Area Luar Gedung"] },
+  { id: "WIS-1", category: "Wisuda", categoryLabel: "Kegiatan Wisuda", name: "Paket I (Ruang Event Hall + Lobby Bawah + Lobby VIP + Ruang VIP)", unit: "Hari", price: 15000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP", "Ruang VIP"] },
+  { id: "WIS-2", category: "Wisuda", categoryLabel: "Kegiatan Wisuda", name: "Paket II (Ruang Event Hall + Lobby Bawah + Lobby VIP)", unit: "Hari", price: 12000000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"] },
+  { id: "WIS-3", category: "Wisuda", categoryLabel: "Kegiatan Wisuda", name: "Paket III (Ruang Event Hall + Lobby Bawah)", unit: "Hari", price: 10000000, zones: ["Event Hall", "Lobby Bawah"] },
+  { id: "KON-ALL", category: "Komersil", categoryLabel: "Komersil (Konser)", name: "Event Hall + Lobby Bawah + Lobby VIP", unit: "Jam (H-1 & Hari-H)", priceH1: 1000000, priceDay: 1500000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"], isConcert: true },
 ];
 
 export const INITIAL_BOOKINGS = [

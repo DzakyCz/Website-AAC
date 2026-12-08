@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, Icon, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, DoorOpen, Icon, ReceiptText, X } from "lucide-react";
 import { ALL_ZONES, INITIAL_BOOKINGS, PRICELIST_DATA } from "./data";
-import { useSiteMotion } from "./motion";
+import { usePageTransition, useSiteMotion } from "./motion";
 
 const MONTHS = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -23,7 +23,6 @@ const MENU_BARS = [
 const NAV_ITEMS = [
   ["beranda", "Beranda"],
   ["pricelist", "Daftar Tarif"],
-  ["booking", "Pemesanan Gedung"],
   ["admin", "Admin Pengelola"],
 ];
 
@@ -119,7 +118,12 @@ export default function HomePage() {
   const [blockDate, setBlockDate] = useState("2026-11-28");
   const [blockTitle, setBlockTitle] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const { headerRef, rootRef } = useSiteMotion(activeTab);
+  const { displayedTab, mainRef } = usePageTransition(activeTab);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  // On a phone the form is too tall for one screen, so it runs in two stages.
+  const [twoStep, setTwoStep] = useState(false);
+  const [formStep, setFormStep] = useState(1);
+  const { headerRef, rootRef } = useSiteMotion(displayedTab);
   const todayKey = useMemo(() => dateToKey(new Date()), []);
 
   // The hero slides up behind the floating navbar, so the overlap has to match
@@ -139,6 +143,34 @@ export default function HomePage() {
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 860px)");
+    const sync = (event) => setTwoStep(event.matches);
+    sync(narrow);
+    narrow.addEventListener("change", sync);
+    return () => narrow.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!bookingOpen) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") setBookingOpen(false); };
+    document.addEventListener("keydown", onKey);
+    // Hold the page still behind the dialog, and give the dialog the focus so
+    // the keyboard lands inside it rather than on the page underneath.
+    const scrollbarGap = window.innerWidth - document.documentElement.clientWidth;
+    const previousOverflow = document.body.style.overflow;
+    const previousPadding = document.body.style.paddingRight;
+    document.body.style.overflow = "hidden";
+    if (scrollbarGap > 0) document.body.style.paddingRight = scrollbarGap + "px";
+    const dialog = document.querySelector(".booking-modal");
+    dialog?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPadding;
+    };
+  }, [bookingOpen]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -243,8 +275,54 @@ export default function HomePage() {
     setToast({ message, type });
   }
 
+  // Smooth scrolling lives here rather than in CSS: a global
+  // scroll-behavior: smooth interferes with ScrollTrigger’s measurements.
+  function scrollToCalendar(event) {
+    const target = document.getElementById("availability-calendar");
+    if (!target) return;
+    event.preventDefault();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }
+
+  // The form is a dialog now, so it opens over whatever page you are on.
+  function openBookingForm() {
+    setMenuOpen(false);
+    setFormStep(1);
+    setBookingOpen(true);
+  }
+
+  // The hero, the step card and the footer start the funnel rather than
+  // skipping to its end: pick a room first, then the form opens with it.
+  function startBookingFlow() {
+    navigate("pricelist");
+  }
+
+  // Stage one has to be sound before stage two is worth filling in: the date
+  // decides both the clash check and the estimate.
+  function goToSecondStep() {
+    if (!form.date) {
+      showMessage("Pilih tanggal acara lebih dulu.", "error");
+      return;
+    }
+    if (dateIssue) {
+      showMessage(dateIssue, "error");
+      return;
+    }
+    if (conflicts.length) {
+      showMessage("Pilih tanggal atau zona lain karena jadwal bertabrakan.", "error");
+      return;
+    }
+    setFormStep(2);
+  }
+
+  function closeBookingForm() {
+    setBookingOpen(false);
+  }
+
   function navigate(tab) {
     setMenuOpen(false);
+    setBookingOpen(false);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -281,7 +359,7 @@ export default function HomePage() {
 
   function choosePackage(item) {
     setForm((current) => ({ ...current, category: item.category, packageId: item.id }));
-    navigate("booking");
+    openBookingForm();
     showMessage("Paket berhasil dipilih ke formulir pemesanan.", "success");
   }
 
@@ -295,8 +373,8 @@ export default function HomePage() {
       return;
     }
     updateForm("date", selectedDate);
-    navigate("booking");
-    showMessage(`Tanggal ${formatDateID(selectedDate)} diterapkan ke formulir booking.`);
+    navigate("pricelist");
+    showMessage(`Tanggal ${formatDateID(selectedDate)} disimpan. Pilih paket ruangan untuk melanjutkan.`, "success");
   }
 
   function submitBooking(event) {
@@ -359,6 +437,7 @@ export default function HomePage() {
     };
     setBookings((current) => [newBooking, ...current]);
     setForm((current) => ({ ...current, eventName: "", orgName: "", phone: "", participants: "" }));
+    setBookingOpen(false);
     if (whatsappWindow) {
       showMessage("Pesan WhatsApp sudah disiapkan. Tekan Kirim di WhatsApp; konfirmasi dan pembayaran dilanjutkan lewat chat.", "success");
     }
@@ -437,8 +516,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main>
-        {activeTab === "beranda" && (
+      <main ref={mainRef}>
+        {displayedTab === "beranda" && (
           <>
             <section className="hero">
               <img className="hero-image" src="/assets/aac-building.jpg" alt="" />
@@ -453,10 +532,10 @@ export default function HomePage() {
                   </h1>
                   <p className="hero-description">Ruang untuk kegiatan akademik, pertemuan, dan perayaan. Periksa jadwal, pilih paket, lalu lanjutkan pengajuan bersama pengelola.</p>
                   <div className="hero-actions">
-                    <button type="button" className="button button-primary" onClick={() => navigate("booking")}>Pemesanan Gedung <ArrowUpRight size={15} strokeWidth={2.4} /></button>
+                    <button type="button" className="button button-primary" onClick={startBookingFlow}>Pemesanan Gedung <ArrowUpRight size={15} strokeWidth={2.4} /></button>
                     <button type="button" className="button button-secondary" onClick={() => navigate("pricelist")}>Lihat tarif resmi</button>
                   </div>
-                  <div className="hero-footnote"><span className="hero-footnote-line" /> Event Hall ± 2.500 kursi · 6 zona · Darussalam, Banda Aceh</div>
+                  <div className="hero-footnote">Event Hall ± 2.500 kursi · {ALL_ZONES.length} zona · Darussalam, Banda Aceh</div>
                 </div>
               </div>
             </section>
@@ -470,7 +549,7 @@ export default function HomePage() {
               </div>
               <div className="intro-stats">
                 <div><strong>± 2.500</strong><span>kapasitas Event Hall</span></div>
-                <div><strong>8 zona</strong><span>pilihan ruang dan area</span></div>
+                <div><strong>{ALL_ZONES.length} zona</strong><span>pilihan ruang dan area</span></div>
                 <div><strong>USK</strong><span>di jantung kampus Darussalam</span></div>
               </div>
             </section>
@@ -482,22 +561,22 @@ export default function HomePage() {
               </div>
               <div className="steps-grid">
                 <article className="step-card">
-                  <div className="step-card-top"><span>01</span><i className="step-mark step-mark-calendar" aria-hidden="true" /></div>
-                  <h3>Cek tanggal</h3>
-                  <p>Lihat agenda kampus dan zona yang masih tersedia di kalender AAC.</p>
-                  <a href="#availability-calendar">Lihat kalender <ArrowUpRight size={15} strokeWidth={2.4} /></a>
+                  <div className="step-card-top"><span>01</span><span className="step-mark step-mark-calendar"><CalendarClock size={19} strokeWidth={2} /></span></div>
+                  <h3>Pilih Waktu &amp; Tanggal</h3>
+                  <p>Lihat agenda kampus di kalender AAC, lalu tentukan tanggal dan durasi yang masih tersedia.</p>
+                  <a href="#availability-calendar" onClick={scrollToCalendar}>Lihat kalender <ArrowUpRight size={15} strokeWidth={2.4} /></a>
                 </article>
                 <article className="step-card">
-                  <div className="step-card-top"><span>02</span><i className="step-mark step-mark-package" aria-hidden="true" /></div>
-                  <h3>Pilih paket ruang</h3>
-                  <p>Sesuaikan kategori kegiatan, ruangan, durasi, dan estimasi tarif.</p>
+                  <div className="step-card-top"><span>02</span><span className="step-mark step-mark-package"><DoorOpen size={19} strokeWidth={2} /></span></div>
+                  <h3>Pilih Paket Ruangan</h3>
+                  <p>Sesuaikan kategori kegiatan dengan paket ruang dan zona, lengkap dengan tarif dasarnya.</p>
                   <button type="button" onClick={() => navigate("pricelist")}>Daftar tarif <ArrowUpRight size={15} strokeWidth={2.4} /></button>
                 </article>
-                <article className="step-card step-card-whatsapp">
-                  <div className="step-card-top"><span>03</span><i className="step-mark step-mark-chat" aria-hidden="true" /></div>
-                  <h3>Lanjut via WhatsApp</h3>
-                  <p>Rincian pengajuan terisi otomatis. Admin mengonfirmasi jadwal dan memberi arahan pembayaran.</p>
-                  <button type="button" onClick={() => navigate("booking")}>Mulai pemesanan <ArrowUpRight size={15} strokeWidth={2.4} /></button>
+                <article className="step-card step-card-final">
+                  <div className="step-card-top"><span>03</span><span className="step-mark step-mark-final"><ReceiptText size={19} strokeWidth={2} /></span></div>
+                  <h3>Isi Data Pemesan &amp; Pembayaran</h3>
+                  <p>Lengkapi data pemohon dan kirim pengajuan. Admin mengonfirmasi jadwal lalu memberi arahan pembayaran.</p>
+                  <button type="button" onClick={startBookingFlow}>Mulai pemesanan <ArrowUpRight size={15} strokeWidth={2.4} /></button>
                 </article>
               </div>
             </section>
@@ -593,14 +672,14 @@ export default function HomePage() {
                   {(selectedIsPast || selectedIsFull) && (
                     <p className="detail-blocked">{selectedIsPast ? "Tanggal ini sudah lewat, jadi tidak bisa dipesan." : "Seluruh zona pada tanggal ini sudah terpakai."}</p>
                   )}
-                  <button type="button" className="button button-primary detail-book" disabled={selectedIsPast || selectedIsFull} onClick={applyCalendarDate}>Pilih tanggal ini <ArrowRight size={15} strokeWidth={2.4} /></button>
+                  <button type="button" className="button button-primary detail-book" disabled={selectedIsPast || selectedIsFull} onClick={applyCalendarDate}>Pilih tanggal &amp; lihat tarif <ArrowRight size={15} strokeWidth={2.4} /></button>
                 </aside>
               </div>
             </section>
           </>
         )}
 
-        {activeTab === "pricelist" && (
+        {displayedTab === "pricelist" && (
           <section className="site-width page-section">
             <div className="page-title"><span className="eyebrow">TARIF RESMI PENGELOLAAN GEDUNG AAC</span><h1>Daftar paket & tarif.</h1><p>Pilih kategori untuk melihat pilihan ruang, cakupan zona, dan tarif dasar.</p></div>
             <div className="filter-row">
@@ -623,46 +702,8 @@ export default function HomePage() {
           </section>
         )}
 
-        {activeTab === "booking" && (
-          <section className="site-width page-section">
-            <div className="page-title page-title-workflow"><span className="eyebrow">FORMULIR RESERVASI</span><h1>Ajukan pemesanan.</h1><p>Lengkapi detail acara dan pemohon. Rincian akan disiapkan sebagai pesan WhatsApp untuk admin AAC.</p></div>
-            <div className="booking-layout">
-              <form className="booking-form panel" onSubmit={submitBooking}>
-                <label className="field-label">Kategori pemohon *</label>
-                <div className="applicant-options">
-                  {["Internal USK", "Eksternal / Umum"].map((type) => <label key={type} className={form.applicantType === type ? "choice-card checked" : "choice-card"}><input type="radio" name="applicantType" value={type} checked={form.applicantType === type} onChange={(event) => updateForm("applicantType", event.target.value)} /><span><strong>{type}</strong><small>{type === "Internal USK" ? "Ormawa, fakultas, dan unit kerja" : "Alumni, instansi, EO, dan masyarakat"}</small></span></label>)}
-                </div>
-                <div className="form-grid">
-                  <label className="field"><span>Kategori acara *</span><select value={form.category} onChange={(event) => { const category = event.target.value; const first = PRICELIST_DATA.find((item) => item.category === category); setForm((current) => ({ ...current, category, packageId: first.id })); }}>{CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
-                  <label className="field"><span>Paket / ruangan *</span><select value={currentPackage.id} onChange={(event) => updateForm("packageId", event.target.value)}>{PRICELIST_DATA.filter((item) => item.category === form.category).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                  <label className="field"><span>Tanggal acara *</span><input type="date" required min={todayKey} value={form.date} onChange={(event) => updateForm("date", event.target.value)} /></label>
-                  {isConcert ? <><label className="field"><span>Persiapan H-1 (jam)</span><input type="number" min="0" max="24" value={form.hoursH1} onChange={(event) => updateForm("hoursH1", event.target.value)} /></label><label className="field"><span>Pelaksanaan Hari-H (jam) *</span><input type="number" min="1" max="24" value={form.hoursH} onChange={(event) => updateForm("hoursH", event.target.value)} /></label></> : <label className="field"><span>Durasi (hari) *</span><input type="number" min="1" max="14" value={form.days} onChange={(event) => updateForm("days", event.target.value)} /></label>}
-                  <label className="field"><span>Nama kegiatan *</span><input required value={form.eventName} onChange={(event) => updateForm("eventName", event.target.value)} placeholder="Contoh: Seminar Nasional USK" /></label>
-                  <label className="field"><span>Nama pemohon / instansi *</span><input required value={form.orgName} onChange={(event) => updateForm("orgName", event.target.value)} placeholder="Nama organisasi atau instansi" /></label>
-                  <label className="field"><span>WhatsApp penanggung jawab *</span><input required type="tel" value={form.phone} onChange={(event) => updateForm("phone", event.target.value)} placeholder="08xx-xxxx-xxxx" /></label>
-                  <label className="field"><span>Estimasi peserta</span><input type="number" min="1" value={form.participants} onChange={(event) => updateForm("participants", event.target.value)} placeholder="Jumlah peserta" /></label>
-                </div>
-                {form.date && <div className={dateIssue || conflicts.length ? "conflict-message conflict" : "conflict-message clear"}>{dateIssue ? <><strong>Tanggal tidak tersedia</strong><span>{dateIssue}</span></> : conflicts.length ? <><strong>Jadwal berbenturan</strong><span>{formatDateID(conflicts[0].date)} · {conflicts[0].zones.join(", ")} sudah digunakan oleh {conflicts[0].booking.eventName}.</span></> : <><strong>Tanggal dan zona tersedia</strong><span>Pengelola akan meninjau pengajuan sebelum mengunci jadwal.</span></>}</div>}
-                <p className="whatsapp-notice"><span>WA</span> WhatsApp akan terbuka dengan pesan terisi. Periksa kembali lalu tekan Kirim di WhatsApp.</p>
-                <button className="button button-primary submit-button" type="submit" disabled={conflicts.length > 0 || Boolean(dateIssue)}>Lanjutkan ke WhatsApp <ArrowUpRight size={15} strokeWidth={2.4} /></button>
-              </form>
 
-              <aside className="cost-card">
-                <span className="eyebrow">ESTIMASI BIAYA</span><h2>Ringkasan tarif</h2>
-                <div className="cost-line"><span>Kategori acara</span><strong>{currentPackage.categoryLabel}</strong></div>
-                <div className="cost-line"><span>Paket / ruangan</span><strong>{currentPackage.name}</strong></div>
-                <div className="cost-line"><span>Tanggal</span><strong>{formatDateID(form.date)}</strong></div>
-                <div className="cost-line"><span>Durasi</span><strong>{isConcert ? `${form.hoursH1} jam H-1 + ${form.hoursH} jam Hari-H` : `${durationDays} hari`}</strong></div>
-                <div className="cost-zones"><span>Zona terpilih</span><div>{currentPackage.zones.map((zone) => <i key={zone}>{zone}</i>)}</div></div>
-                <div className="cost-total"><span>Estimasi total</span><strong>{formatRupiah(bookingTotal)}</strong></div>
-                <div className="payment-note"><strong>Konfirmasi & pembayaran</strong><span>Admin akan mengonfirmasi jadwal dan memberi arahan pembayaran melalui percakapan WhatsApp.</span></div>
-                {form.applicantType === "Internal USK" && <p className="cost-note">Untuk kegiatan resmi Internal USK, penyesuaian tarif dapat mengikuti disposisi Rektorat/BUK.</p>}
-              </aside>
-            </div>
-          </section>
-        )}
-
-        {activeTab === "admin" && (
+        {displayedTab === "admin" && (
           <section className="site-width page-section">
             <div className="page-title"><span className="eyebrow">PANEL PENGELOLA</span><h1>Kelola pengajuan.</h1><p>Ringkasan jadwal, verifikasi pemesanan, dan agenda kampus.</p></div>
             <div className="admin-stats"><div><small>Total pengajuan</small><strong>{bookings.length}</strong></div><div><small>Perlu verifikasi</small><strong>{pendingCount}</strong></div><div><small>Terkonfirmasi</small><strong>{bookedCount}</strong></div><div><small>Estimasi pendapatan</small><strong>{formatRupiah(revenue)}</strong></div></div>
@@ -679,11 +720,84 @@ export default function HomePage() {
             <img src="/usk-icon.png" alt="Lambang Universitas Syiah Kuala" />
             <div><span className="eyebrow">UNIVERSITAS SYIAH KUALA</span><h2>Academic Activity Center<br />Dayan Dawood</h2><p>Jl. Teuku Nyak Arief, Darussalam, Banda Aceh</p></div>
           </div>
-          <div className="footer-links"><span className="footer-label">JELAJAHI</span><button type="button" onClick={() => navigate("beranda")}>Beranda</button><button type="button" onClick={() => navigate("pricelist")}>Daftar tarif</button><button type="button" onClick={() => navigate("booking")}>Pemesanan Gedung</button></div>
+          <div className="footer-links"><span className="footer-label">JELAJAHI</span><button type="button" onClick={() => navigate("beranda")}>Beranda</button><button type="button" onClick={() => navigate("pricelist")}>Daftar tarif</button><button type="button" onClick={startBookingFlow}>Pemesanan Gedung</button></div>
           <div className="footer-contact"><span className="footer-label">KONFIRMASI & PEMBAYARAN</span><p>Hubungi pengelola untuk konfirmasi jadwal dan arahan pembayaran.</p><a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">Chat WhatsApp <ArrowUpRight size={15} strokeWidth={2.4} /></a></div>
         </div>
         <div className="site-width footer-bottom"><span>© Universitas Syiah Kuala · Layanan Pemesanan Gedung AAC</span><span>Darussalam, Banda Aceh</span></div>
       </footer>
+
+      {bookingOpen && (
+        <div className="modal-backdrop" role="presentation" onClick={closeBookingForm}>
+          <section
+            className="booking-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-modal-title"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button className="modal-close" type="button" aria-label="Tutup formulir pemesanan" onClick={closeBookingForm}><X size={18} strokeWidth={2.4} /></button>
+            <div className="booking-heading"><div><span className="eyebrow">FORMULIR RESERVASI</span><h2 id="booking-modal-title">Ajukan pemesanan.</h2></div><p>Lengkapi detail acara dan pemohon. Rincian akan disiapkan sebagai pesan WhatsApp untuk admin AAC.</p></div>
+            <div className={twoStep ? `booking-layout booking-layout-steps step-${formStep}` : "booking-layout"}>
+              <form className="booking-form panel" onSubmit={submitBooking}>
+                {twoStep && (
+                  <ol className="form-steps" aria-label="Tahapan pengisian">
+                    <li aria-current={formStep === 1 ? "step" : undefined}><span>1</span> Jadwal &amp; ruang</li>
+                    <li aria-current={formStep === 2 ? "step" : undefined}><span>2</span> Data pemohon</li>
+                  </ol>
+                )}
+                <div className="form-stage" hidden={twoStep && formStep !== 1}>
+                  <label className="field-label">Kategori pemohon *</label>
+                  <div className="applicant-options">
+                  {["Internal USK", "Eksternal / Umum"].map((type) => <label key={type} className={form.applicantType === type ? "choice-card checked" : "choice-card"}><input type="radio" name="applicantType" value={type} checked={form.applicantType === type} onChange={(event) => updateForm("applicantType", event.target.value)} /><span><strong>{type}</strong><small>{type === "Internal USK" ? "Ormawa, fakultas, dan unit kerja" : "Alumni, instansi, EO, dan masyarakat"}</small></span></label>)}
+                </div>
+                {/* Chosen before the dialog opened, so they are shown rather than
+                    asked again. The value still travels with the form. */}
+                <dl className="chosen-summary">
+                  <div><dt>Paket / ruangan</dt><dd>{currentPackage.name}</dd></div>
+                  <div><dt>Kategori acara</dt><dd>{currentPackage.categoryLabel}</dd></div>
+                </dl>
+                <p className="chosen-hint">Ingin paket lain? Tutup formulir ini, lalu pilih dari daftar tarif.</p>
+                <div className="form-grid">
+                  <label className="field"><span>Tanggal acara *</span><input type="date" required min={todayKey} value={form.date} onChange={(event) => updateForm("date", event.target.value)} /></label>
+                  {isConcert ? <><label className="field"><span>Persiapan H-1 (jam)</span><input type="number" min="0" max="24" value={form.hoursH1} onChange={(event) => updateForm("hoursH1", event.target.value)} /></label><label className="field"><span>Pelaksanaan Hari-H (jam) *</span><input type="number" min="1" max="24" value={form.hoursH} onChange={(event) => updateForm("hoursH", event.target.value)} /></label></> : <label className="field"><span>Durasi (hari) *</span><input type="number" min="1" max="14" value={form.days} onChange={(event) => updateForm("days", event.target.value)} /></label>}
+                </div>
+                </div>
+                <div className="form-stage" hidden={twoStep && formStep !== 2}>
+                  <div className="form-grid">
+                  <label className="field"><span>Nama kegiatan *</span><input required value={form.eventName} onChange={(event) => updateForm("eventName", event.target.value)} placeholder="Contoh: Seminar Nasional USK" /></label>
+                  <label className="field"><span>Nama pemohon / instansi *</span><input required value={form.orgName} onChange={(event) => updateForm("orgName", event.target.value)} placeholder="Nama organisasi atau instansi" /></label>
+                  <label className="field"><span>WhatsApp penanggung jawab *</span><input required type="tel" value={form.phone} onChange={(event) => updateForm("phone", event.target.value)} placeholder="08xx-xxxx-xxxx" /></label>
+                  <label className="field"><span>Estimasi peserta</span><input type="number" min="1" value={form.participants} onChange={(event) => updateForm("participants", event.target.value)} placeholder="Jumlah peserta" /></label>
+                  </div>
+                </div>
+                {form.date && (!twoStep || formStep === 1 || dateIssue || conflicts.length > 0) && <div className={dateIssue || conflicts.length ? "conflict-message conflict" : "conflict-message clear"}>{dateIssue ? <><strong>Tanggal tidak tersedia</strong><span>{dateIssue}</span></> : conflicts.length ? <><strong>Jadwal berbenturan</strong><span>{formatDateID(conflicts[0].date)} · {conflicts[0].zones.join(", ")} sudah digunakan oleh {conflicts[0].booking.eventName}.</span></> : <><strong>Tanggal dan zona tersedia</strong><span>Pengelola akan meninjau pengajuan sebelum mengunci jadwal.</span></>}</div>}
+                <p className="whatsapp-notice"><span>WA</span> WhatsApp akan terbuka dengan pesan terisi. Periksa kembali lalu tekan Kirim di WhatsApp.</p>
+                {twoStep && formStep === 1 ? (
+                  <button className="button button-primary submit-button" type="button" onClick={goToSecondStep}>Lanjutkan <ArrowRight size={15} strokeWidth={2.4} /></button>
+                ) : (
+                  <div className="form-actions">
+                    {twoStep && <button className="button button-secondary" type="button" onClick={() => setFormStep(1)}>Kembali</button>}
+                    <button className="button button-primary submit-button" type="submit" disabled={conflicts.length > 0 || Boolean(dateIssue)}>Ajukan Pemesanan</button>
+                  </div>
+                )}
+              </form>
+
+              <aside className="cost-card">
+                <span className="eyebrow">ESTIMASI BIAYA</span><h2>Ringkasan tarif</h2>
+                <div className="cost-line"><span>Kategori acara</span><strong>{currentPackage.categoryLabel}</strong></div>
+                <div className="cost-line"><span>Paket / ruangan</span><strong>{currentPackage.name}</strong></div>
+                <div className="cost-line"><span>Tanggal</span><strong>{formatDateID(form.date)}</strong></div>
+                <div className="cost-line"><span>Durasi</span><strong>{isConcert ? `${form.hoursH1} jam H-1 + ${form.hoursH} jam Hari-H` : `${durationDays} hari`}</strong></div>
+                <div className="cost-zones"><span>Zona terpilih</span><div>{currentPackage.zones.map((zone) => <i key={zone}>{zone}</i>)}</div></div>
+                <div className="cost-total"><span>Estimasi total</span><strong>{formatRupiah(bookingTotal)}</strong></div>
+                <div className="payment-note"><strong>Konfirmasi & pembayaran</strong><span>Admin akan mengonfirmasi jadwal dan memberi arahan pembayaran melalui percakapan WhatsApp.</span></div>
+                {form.applicantType === "Internal USK" && <p className="cost-note">Untuk kegiatan resmi Internal USK, penyesuaian tarif dapat mengikuti disposisi Rektorat/BUK.</p>}
+              </aside>
+            </div>
+          </section>
+        </div>
+      )}
 
       {modalBooking && <div className="modal-backdrop" role="presentation" onClick={() => setModalBooking(null)}><section className="reservation-modal" role="dialog" aria-modal="true" aria-labelledby="reservation-title" onClick={(event) => event.stopPropagation()}><button className="modal-close" type="button" aria-label="Tutup" onClick={() => setModalBooking(null)}><X size={18} strokeWidth={2.4} /></button><span className="eyebrow">TERKONFIRMASI · {modalBooking.id}</span><h2 id="reservation-title">Ringkasan reservasi</h2><dl><div><dt>Kegiatan</dt><dd>{modalBooking.eventName}</dd></div><div><dt>Penyelenggara</dt><dd>{modalBooking.orgName}</dd></div><div><dt>Paket</dt><dd>{modalBooking.packageName}</dd></div><div><dt>Tanggal</dt><dd>{formatDateID(modalBooking.date)} · {modalBooking.durationText}</dd></div><div><dt>Estimasi tarif</dt><dd>{formatRupiah(modalBooking.totalCost)}</dd></div></dl><button type="button" className="button button-secondary" onClick={() => window.print()}>Cetak / Simpan PDF</button></section></div>}
     </div>
