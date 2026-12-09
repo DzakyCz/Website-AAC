@@ -1,14 +1,18 @@
 :root {
   color-scheme: light;
-  --ink: #17304f;
-  --ink-deep: #17304f;
+  --ink: #112840;
+  --ink-deep: #112840;
   --teal: #1b3f66;
-  --teal-dark: #17304f;
+  --teal-dark: #112840;
   --mint: #f6f1e6;
   --cream: #f6f1e6;
   --paper: #f6f1e6;
-  --gold: #c08a2e;
-  --gold-on-dark: #d9b162;
+  --gold: #ffcd2a;
+  --gold-on-dark: #ffde70;
+  /* #ffcd2a terlalu terang untuk tanda kecil di atas krem - rasionya hanya
+     1,33:1 di sana, jadi titik dan garis 1px menghilang. Varian gelap ini
+     dipakai khusus untuk tanda di permukaan terang (3,40:1). */
+  --gold-ink: #a37d00;
   --coral: #b65f50;
   --coral-pale: #f8ece8;
   --muted: #3f5368;
@@ -44,7 +48,11 @@ body::-webkit-scrollbar {
 body {
   margin: 0;
   color: var(--ink);
-  background: linear-gradient(135deg, #ece5d7 0%, #efe9dd 52%, #eae3d4 100%);
+  /* Abu terang bernada sedikit dingin, bukan abu netral mati: nada ini
+     mendukung tinta navy #112840 dan tidak membuat emas #ffcd2a terlihat
+     kotor. Tiga hentian gradiennya dipertahankan persis seperti versi krem
+     supaya arah dan kedalaman cahayanya tidak berubah. */
+  background: linear-gradient(135deg, #eceef1 0%, #f2f3f5 52%, #e8eaee 100%);
   font-family: var(--font-ui);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
@@ -411,7 +419,7 @@ img {
   min-height: 46px;
   align-items: center;
   justify-content: center;
-  gap: 1.4rem;
+  gap: 0.45rem;
   padding: 0.78rem 1.15rem;
   border: 1px solid transparent;
   border-radius: 0.65rem;
@@ -424,20 +432,11 @@ img {
     box-shadow 180ms ease;
 }
 
-.button svg {
-  flex: 0 0 auto;
-  transition: transform 180ms cubic-bezier(0.2, 0.7, 0.25, 1);
-}
-
 /* Tombol yang bisa ditekan terangkat dan sedikit membesar saat disinggahi.
    :not(:disabled) menjaga janji itu tetap jujur — tombol yang mati tidak ikut
    bergerak, jadi gerakan ini selalu berarti "ini bisa diklik". */
 .button:hover:not(:disabled) {
   transform: translateY(-3px) scale(1.035);
-}
-
-.button:hover:not(:disabled) svg {
-  transform: translateX(3px);
 }
 
 /* Ditekan: turun kembali dan mengecil sedikit di bawah ukuran diamnya, jadi
@@ -458,7 +457,7 @@ img {
 }
 
 .button-primary:hover:not(:disabled) {
-  background: #cf9f45;
+  background: #ffd752;
   /* Bayangannya ikut melebar dan menjauh, supaya membesarnya terbaca sebagai
      terangkat dari halaman, bukan sekadar jadi lebih besar di tempat. */
   box-shadow: 0 11px 24px rgba(192, 138, 46, 0.3);
@@ -509,30 +508,6 @@ img {
   line-height: 1.8;
 }
 
-.text-link {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  color: var(--teal);
-  background: none;
-  cursor: pointer;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-.text-link span,
-.text-link svg {
-  margin-left: 0.4rem;
-  font-size: 1rem;
-  transition: transform 180ms ease;
-}
-
-.text-link:hover span,
-.text-link:hover svg {
-  transform: translateX(4px);
-}
-
 .intro-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -541,10 +516,22 @@ img {
 
 .intro-stats > div {
   min-height: 140px;
+  color: white;
   padding: 1.25rem;
   border: 1px solid rgba(23, 48, 79, 0.08);
   border-radius: 0.8rem;
-  background: var(--paper);
+  /* Ketiga kartu satu gradien yang sama, jadi aturan per-anak dihapus
+     daripada menulis nilai identik tiga kali.
+
+     135deg = tepat dari sudut kiri atas ke kanan bawah (0deg ke atas,
+     90deg ke kanan). Sebelumnya 145deg, yang miring tapi bukan diagonal.
+
+     Ujung terangnya tetap #2c6499 dan tidak boleh dinaikkan lagi:
+     keterangan #efe9dd berukuran 10,88px hanya mendapat 5,12:1 di sana.
+     Jadi jarak gradien diperlebar dari ujung gelapnya - #1b3f66 turun ke
+     #112840, yang melipatgandakan selisih terang-gelapnya (dL* 15 -> 26)
+     tanpa menyentuh batas keterbacaan di ujung terang. */
+  background: linear-gradient(135deg, #2c6499, #112840);
   box-shadow: 0 10px 24px rgba(23, 48, 79, 0.04);
   transition: transform 240ms cubic-bezier(0.2, 0.7, 0.25, 1), box-shadow 240ms ease, border-color 240ms ease;
 }
@@ -553,19 +540,6 @@ img {
   transform: translateY(-4px);
   border-color: rgba(27, 63, 102, 0.2);
   box-shadow: 0 16px 34px rgba(23, 48, 79, 0.1);
-}
-
-.intro-stats > div:first-child {
-  color: white;
-  background: linear-gradient(145deg, #1b3f66, #17304f);
-}
-
-.intro-stats > div:nth-child(2) {
-  background: linear-gradient(145deg, #f6f1e6, #f6f1e6);
-}
-
-.intro-stats > div:last-child {
-  background: linear-gradient(135deg, #f6f1e6, #f6f1e6);
 }
 
 .intro-stats strong,
@@ -579,15 +553,20 @@ img {
   font-size: 1.8rem;
 }
 
-.intro-stats span {
-  max-width: 155px;
-  color: #35485e;
-  font-size: 0.68rem;
-  line-height: 1.5;
+/* Hanya kata USK yang emas - itu nama lembaganya, bukan angka seperti dua
+   kartu lain, jadi ia boleh memakai warna lambangnya. Dipakai --gold penuh
+   (#ffcd2a, warna lambang USK) dan bukan --gold-on-dark yang lebih pucat:
+   ukurannya 28,8px tebal, jadi ambangnya 3:1 dan #ffcd2a memberi 4,13:1
+   bahkan di ujung tergelap-terangnya gradien. */
+.intro-stats > div:last-child strong {
+  color: var(--gold);
 }
 
-.intro-stats > div:first-child span {
+.intro-stats span {
+  max-width: 155px;
   color: #efe9dd;
+  font-size: 0.68rem;
+  line-height: 1.5;
 }
 
 /* Dialog "Cara Pesan". Panel yang sama seperti dulu di beranda, kini dibuka
@@ -604,9 +583,11 @@ img {
   padding: clamp(1.35rem, 4vw, 2.6rem);
   border: 1px solid rgba(23, 48, 79, 0.07);
   border-radius: 1.4rem;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(217, 164, 65, 0.13), transparent 31%),
-    linear-gradient(125deg, #f6f1e6 0%, #fff 58%, #f6f1e6 100%);
+  /* Abu terang, sejalan dengan halaman. Pendar emas di pojok kanan atas
+     dihapus, bukan sekadar diganti nadanya: pada panel abu, bidang hangat
+     seluas itu terbaca seperti noda, bukan cahaya. Gerak gradient-flow
+     tetap jalan lewat gradien linearnya. */
+  background: linear-gradient(125deg, #eceef1 0%, #fff 58%, #eceef1 100%);
   background-size: 160% 160%;
   box-shadow: 0 28px 80px rgba(8, 24, 25, 0.28);
   animation: gradient-flow 18s ease-in-out infinite alternate;
@@ -650,32 +631,28 @@ img {
   padding: 1.2rem;
   border: 1px solid rgba(23, 48, 79, 0.08);
   border-radius: 1rem;
-  background: rgba(247, 243, 233, 0.9);
-  transition: transform 240ms cubic-bezier(0.2, 0.7, 0.25, 1), border-color 240ms ease, box-shadow 240ms ease;
+  /* Putih di atas panel abu, pola yang sama dengan kartu paket dan kartu
+     kalender. Dulu krem 90% transparan, yang bekerja di atas panel krem
+     tetapi menguning di atas abu. */
+  background: #ffffff;
+  transition: transform 180ms cubic-bezier(0.2, 0.7, 0.25, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 
-/* Terangkat dan sedikit membesar, sama seperti .button. Skalanya lebih kecil
-   dari tombol (1.03 : 1.035) karena kartunya jauh lebih besar — pada kotak
-   selebar ini, persentase yang sama akan bergerak terlalu jauh. Sisa
-   tumbuhnya ~4px per sisi, masih di dalam gap 0.8rem antar kartu. */
+/* Gerakan yang sama persis dengan tombol tutup popup (.steps-modal
+   .modal-close): naik 3px, membesar 8%, 180ms dengan lengkung yang sama.
+   Pada kartu selebar ~323px, 8% berarti tumbuh ~12,9px per sisi — pas di
+   dalam gap 12,8px antar kartu, jadi kartu yang disinggahi tidak menabrak
+   tetangganya. Hanya satu kartu yang membesar dalam satu waktu. */
 .step-card:hover {
-  transform: translateY(-5px) scale(1.03);
+  transform: translateY(-3px) scale(1.08);
   border-color: rgba(27, 63, 102, 0.22);
-  box-shadow: 0 16px 30px rgba(23, 48, 79, 0.09);
+  box-shadow: 0 9px 20px rgba(23, 48, 79, 0.2);
 }
 
 .step-card-top {
   display: flex;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
-}
-
-.step-card-top > span:not(.step-mark) {
-  color: #5a6878;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
 }
 
 .step-mark {
@@ -685,21 +662,8 @@ img {
   height: 39px;
   place-items: center;
   border-radius: 12px;
-  background: linear-gradient(145deg, #efe9dd, #f6f1e6);
-}
-
-.step-mark-calendar {
-  color: #1b3f66;
-}
-
-.step-mark-package {
-  color: #9a6f26;
-  background: linear-gradient(145deg, #f4e6c6, #fbf3e3);
-}
-
-.step-mark-final {
   color: #43815f;
-  background: linear-gradient(145deg, #d7eee1, #edf7f0);
+  background: #e2f3e9;
 }
 
 .step-card h3 {
@@ -768,7 +732,7 @@ img {
    supaya penandanya sepadan dengan daerah yang sebenarnya bisa diklik. */
 .step-card:has(a:focus-visible),
 .step-card:has(button:focus-visible) {
-  transform: translateY(-5px) scale(1.03);
+  transform: translateY(-3px) scale(1.08);
   outline: 2px solid var(--teal);
   outline-offset: 3px;
 }
@@ -778,16 +742,15 @@ img {
   outline: none;
 }
 
-/* Ditekan: mengendur sedikit, sama seperti .button, jadi kliknya terasa
-   mengenai kartunya dan bukan hanya tulisan di dalamnya. */
+/* Ditekan: turun kembali dan mengecil di bawah ukuran diamnya, sama seperti
+   tombol tutup popup, jadi kliknya terasa seperti menekan kartunya. */
 .step-card:has(a:active),
 .step-card:has(button:active) {
-  transform: translateY(-1px) scale(1.005);
+  transform: translateY(0) scale(0.96);
 }
 
 .step-card-final {
   border-color: rgba(66, 126, 91, 0.16);
-  background: linear-gradient(145deg, #fff 30%, #eff7f0);
 }
 
 .availability-section {
@@ -829,6 +792,14 @@ img {
   border-radius: 0.85rem;
   background: var(--paper);
   box-shadow: var(--shadow);
+}
+
+/* Kartu kalender ikut putih seperti kartu paket. .panel sengaja ditinggal
+   krem: itu formulir di dalam modal pemesanan, yang latarnya sendiri krem -
+   ia tidak pernah duduk di atas halaman abu. .date-detail diputihkan di
+   aturannya sendiri yang lebih belakang, bukan di sini. */
+.calendar-card {
+  background: #ffffff;
 }
 
 .calendar-card {
@@ -874,7 +845,10 @@ img {
   border: 1px solid rgba(23, 48, 79, 0.16);
   border-radius: 0.65rem;
   color: var(--ink-deep);
-  background: #f6f1e6;
+  /* Di kartu putih, kendali harus sedikit lebih gelap daripada kartunya supaya
+     terbaca sebagai tombol. Arah hover tetap sama seperti dulu: menuju lebih
+     terang, hanya titik awal dan akhirnya yang kini netral. */
+  background: #f2f4f6;
   cursor: pointer;
   font-size: 0.68rem;
   font-weight: 600;
@@ -893,7 +867,7 @@ img {
 .today-button:hover,
 .month-arrow:hover {
   border-color: rgba(23, 48, 79, 0.3);
-  background: #fdfbf6;
+  background: #ffffff;
 }
 
 .month-arrow:hover {
@@ -911,15 +885,26 @@ img {
   margin: 1.35rem 0 1.25rem;
 }
 
+/* Latarnya dulu #f6f1e6 - sama persis dengan .calendar-card di belakangnya,
+   jadi kotaknya tidak pernah terlihat dan yang tampak cuma garis warna di kiri.
+   Sekarang diangkat: permukaan lebih terang daripada kartunya, tepi rambut
+   supaya sisinya tegas, dan bayangan jatuh pendek. Bayangannya sengaja rapat
+   (6px/16px), bukan selebar --shadow milik kartu besar - benda sekecil ini
+   hanya perlu terangkat sedikit, bukan melayang. */
 .calendar-summary > div {
   display: flex;
   flex: 1;
   align-items: center;
   min-width: 0;
   padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(23, 48, 79, 0.09);
   border-left: 2px solid #619577;
   border-radius: 0.5rem;
-  background: #f6f1e6;
+  /* Dulu #fdfbf6, dipilih karena lebih terang daripada kartu krem. Di kartu
+     putih warna itu justru lebih gelap, jadi kotaknya terbaca cekung bukan
+     terangkat. Sekarang putih, dan yang mengangkatnya tepi + bayangan. */
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(23, 48, 79, 0.08);
 }
 
 .calendar-summary > div:last-child {
@@ -977,7 +962,10 @@ img {
   border: 1px solid transparent;
   border-radius: 0.65rem;
   color: var(--ink);
-  background: #f6f1e6;
+  /* Selalu sewarna kartunya: saat diam sel tidak boleh terlihat sebagai ubin,
+     hanya isinya yang membedakan. Dulu #f6f1e6 menyamai kartu krem; sekarang
+     putih menyamai kartu putih. */
+  background: #ffffff;
   cursor: pointer;
   text-align: left;
   transition:
@@ -990,8 +978,8 @@ img {
 
 .date-cell:not(.date-blocked):hover {
   transform: translateY(-2px);
-  border-color: #efe9dd;
-  background: #f6f1e6;
+  border-color: rgba(17, 40, 64, 0.1);
+  background: #ffffff;
   box-shadow: 0 5px 12px rgba(23, 48, 79, 0.07);
 }
 
@@ -1054,7 +1042,7 @@ img {
 }
 
 .calendar-markers .marker-pending {
-  background: var(--gold);
+  background: var(--gold-ink);
 }
 
 .calendar-markers .marker-booked,
@@ -1113,23 +1101,29 @@ img {
 }
 
 .date-today:not(.date-selected) .date-number {
-  box-shadow: inset 0 0 0 1px var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold-ink);
 }
 
+/* Sel terpilih satu-satunya yang boleh berisi di antara sel putih lainnya.
+   Nada abu dingin, bukan krem, supaya sewarna keluarga halaman. */
 .date-selected {
   opacity: 1;
   border-color: rgba(23, 48, 79, 0.18);
-  background: #f6f1e6;
+  background: #eef1f5;
 }
 
 .date-selected:hover {
   border-color: rgba(23, 48, 79, 0.3);
-  background: #f6f1e6;
+  background: #eef1f5;
 }
 
+/* Hijau yang sama persis dengan label "Tersedia" di sel tanggal (#528469),
+   supaya lingkaran terpilih dan status ketersediaan berasal dari satu warna.
+   Tulisannya putih, bukan tinta gelap: pada hijau ini putih memberi 4,32:1
+   sedangkan tinta hanya 3,63:1. */
 .date-selected .date-number {
   color: white;
-  background: var(--ink-deep);
+  background: #528469;
 }
 
 .date-cell:focus-visible {
@@ -1168,7 +1162,7 @@ img {
 }
 
 .status-dot-gold {
-  background: #c08a2e;
+  background: var(--gold-ink);
 }
 
 .status-dot-coral {
@@ -1180,7 +1174,7 @@ img {
   align-self: start;
   flex-direction: column;
   padding: clamp(1.3rem, 3vw, 2rem);
-  background: #f6f1e6;
+  background: #ffffff;
   box-shadow: none;
   animation: calendar-detail-enter 260ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
 }
@@ -1396,13 +1390,19 @@ img {
   padding: 1.3rem;
   border: 1px solid rgba(23, 48, 79, 0.09);
   border-radius: 0.85rem;
-  background: var(--paper);
+  /* Putih, bukan krem: di atas halaman abu, krem #f6f1e6 hanya berjarak
+     1,015:1 - kartunya terbaca sebagai tambalan warna, bukan benda yang
+     terangkat. Putih memberi 1,110:1, tujuh kali lebih jauh, dan membuat
+     emas #ffcd2a jadi satu-satunya warna jenuh di dalam kartu. */
+  background: #ffffff;
   box-shadow: 0 12px 30px rgba(23, 50, 79, 0.06);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
+/* Tepi sebelumnya #cfc2a9, cokelat muda - di atas krem ia masuk akal, di
+   atas putih ia terlihat seperti garis kotor. Diganti nada tinta kartunya. */
 .price-card:hover {
-  border-color: #cfc2a9;
+  border-color: rgba(17, 40, 64, 0.22);
 }
 
 .price-card-top {
@@ -1448,7 +1448,10 @@ img {
   gap: 0.3rem;
   margin-top: auto;
   padding-top: 0.8rem;
-  border-top: 1px solid var(--line);
+  /* --line (#ddd3c0) hangat dan hanya terbaca bersih di atas krem. Di kartu
+     putih dipakai nada netral; tokennya sendiri tidak diubah karena masih
+     dipakai di permukaan krem lain. */
+  border-top: 1px solid rgba(17, 40, 64, 0.1);
 }
 
 .price-amount strong {
@@ -1633,7 +1636,7 @@ img {
 }
 
 .form-steps li[aria-current="step"] {
-  border-top-color: var(--gold);
+  border-top-color: var(--gold-ink);
   color: var(--ink-deep);
 }
 
@@ -1837,6 +1840,19 @@ img {
   color: #a3ada7;
 }
 
+/* Di formulir pengajuan, kotak isian tidak lagi dikurung cincin biru 3px saat
+   diklik. Yang berubah hanya tepi 1px yang memang sudah ada di sana, jadi tidak
+   ada kotak baru yang muncul dan tata letaknya tidak bergeser. Tepi itu tetap
+   menggelap, supaya orang yang sedang mengetik - termasuk yang berpindah kolom
+   dengan Tab dan tidak bisa melihat kursornya - masih tahu kolom mana yang aktif. */
+.booking-modal .field input:focus,
+.booking-modal .field input:focus-visible,
+.booking-modal .field select:focus,
+.booking-modal .field select:focus-visible {
+  border-color: rgba(27, 63, 102, 0.45);
+  outline: none;
+}
+
 .conflict-message {
   display: grid;
   gap: 0.25rem;
@@ -1952,7 +1968,7 @@ img {
 }
 
 .cost-total strong {
-  color: #d9b162;
+  color: var(--gold-on-dark);
   font-size: clamp(1.25rem, 2vw, 1.75rem);
 }
 
@@ -1967,7 +1983,7 @@ img {
 }
 
 .payment-note strong {
-  color: #e5c88c;
+  color: var(--gold-on-dark);
   font-size: 0.65rem;
 }
 
@@ -1990,7 +2006,7 @@ img {
   color: #d7e1d9;
   background:
     radial-gradient(ellipse at 2% 5%, rgba(52, 101, 144, 0.32), transparent 34%),
-    linear-gradient(130deg, #122744, #17304f 58%, #1b3f66);
+    linear-gradient(130deg, #122744, #112840 58%, #1b3f66);
 }
 
 .footer-main {
@@ -2088,7 +2104,7 @@ img {
   padding: 0.58rem 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
-  color: #e5c88c;
+  color: var(--gold-on-dark);
   background: rgba(255, 255, 255, 0.07);
   font-size: 0.62rem;
   font-weight: 700;
@@ -2206,6 +2222,39 @@ img {
   background: #f6f1e6;
   cursor: pointer;
   font-size: 1.25rem;
+}
+
+/* Tombol tutup khusus popup "Alur pemesanan". Dibatasi ke .steps-modal
+   karena .modal-close yang sama dipakai modal pemesanan yang latarnya masih
+   krem - menetralkan tokennya hanya memindahkan bentrokan ke sana.
+
+   Abunya nyaris sewarna panel di belakangnya, jadi yang memisahkan tombol
+   ini bukan warnanya melainkan bayangannya. Tanpa bayangan ia lenyap. */
+.steps-modal .modal-close {
+  /* Tepi gelap setebal 1px, nada yang sama dengan tanda silang di dalamnya
+     (--ink-deep) supaya lingkaran dan isinya terbaca sebagai satu benda.
+     box-sizing: border-box berlaku global, jadi tepi ini masuk ke dalam
+     34px - ukuran tombolnya tidak bergeser. */
+  border: 1px solid var(--ink-deep);
+  background: #eef1f4;
+  box-shadow: 0 4px 12px rgba(23, 48, 79, 0.14);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.7, 0.25, 1),
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+/* Naik 3px seperti tombol lain di situs, tapi membesarnya 8% bukan 3,5%:
+   pada lingkaran 34px, 3,5% hanya 1,2px dan tidak terasa. Bayangannya ikut
+   melebar supaya membesarnya terbaca sebagai terangkat, bukan melar. */
+.steps-modal .modal-close:hover {
+  transform: translateY(-3px) scale(1.08);
+  background: #ffffff;
+  box-shadow: 0 9px 20px rgba(23, 48, 79, 0.2);
+}
+
+.steps-modal .modal-close:active {
+  transform: translateY(0) scale(0.96);
 }
 
 @keyframes toast-enter {

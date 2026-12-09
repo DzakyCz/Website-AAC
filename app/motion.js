@@ -175,7 +175,12 @@ function enterTargets(main) {
   const sections = Array.from(main.querySelectorAll(":scope > section"));
 
   if (sections.length === 1) {
-    const blocks = Array.from(sections[0].children);
+    // [data-own-entrance] menandai blok yang membawa masuknya sendiri, seperti
+    // kisi kartu tarif yang menganimasikan tiap kartunya. Kalau ikut dianimasikan
+    // di sini, dua tween berebut opacity yang sama dan kartunya berkedip.
+    const blocks = Array.from(sections[0].children).filter(
+      (block) => !block.hasAttribute("data-own-entrance"),
+    );
     if (blocks.length) return blocks;
   }
 
@@ -259,6 +264,57 @@ export function usePageTransition(activeTab) {
   }, [displayedTab]);
 
   return { displayedTab, mainRef };
+}
+
+/**
+ * Isi sebuah kisi datang satu per satu, bukan sebagai satu lempeng.
+ *
+ * Dipakai daftar paket & tarif. Isinya berganti tiap kali filter kategori
+ * ditekan, jadi  ikut berubah dan masuknya dimainkan ulang: hasil filter
+ * pun terbaca satu per satu, bukan tiba-tiba sudah tergelar.
+ *
+ * Kisinya wajib ditandai [data-own-entrance] di markup, supaya transisi halaman
+ * tidak ikut menganimasikannya sebagai satu blok.
+ */
+export function useGridStagger(key) {
+  const gridRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return undefined;
+
+    const cards = Array.from(grid.children);
+    if (!cards.length) return undefined;
+
+    // Gerak dikurangi: kartunya langsung ada, utuh dan terbaca. clearProps,
+    // bukan { opacity: 1, y: 0 } — menulis y: 0 meninggalkan "transform:
+    // translate(0px, 0px)" sebagai gaya inline di tiap kartu, dan gaya inline
+    // menang atas stylesheet. Di sini tidak ada yang dianimasikan, jadi
+    // membersihkannya sudah cukup.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set(cards, { clearProps: "opacity,transform" });
+      return undefined;
+    }
+
+    const tween = gsap.fromTo(
+      cards,
+      { opacity: 0, y: 20 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.46,
+        ease: EASE_ENTER,
+        // 0,04s per kartu: dengan 16 kartu seluruh barisan selesai dalam ~1
+        // detik. Lebih renggang dari ini dan kartu terakhir terasa tertinggal.
+        stagger: 0.04,
+        clearProps: "opacity,transform",
+      },
+    );
+
+    return () => tween.kill();
+  }, [key]);
+
+  return gridRef;
 }
 
 /**

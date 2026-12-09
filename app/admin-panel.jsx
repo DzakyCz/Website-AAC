@@ -162,7 +162,7 @@ export default function AdminPanel({
 
   return (
     <section className="site-width page-section">
-      <div className="page-title"><span className="eyebrow">PANEL PENGELOLA</span><h1>Catat pemesanan.</h1><p>Masukkan tanggal yang sudah dibooking agar langsung terlihat di kalender publik.</p></div>
+      <div className="page-title"><span className="eyebrow">PANEL PENGELOLA</span><h1>Catat pemesanan</h1><p>Masukkan tanggal yang sudah dibooking agar langsung terlihat di kalender publik.</p></div>
       <form className="panel entry-panel" onSubmit={submitEntry}>
         <div className="panel-heading"><h2>Pemesanan baru</h2><span>{formatRupiah(entryQuote.totalCost)} · {entryQuote.durationText}</span></div>
         <div className="entry-grid">

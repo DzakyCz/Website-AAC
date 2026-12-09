@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, DoorOpen, Icon, ReceiptText, X } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, DoorOpen, Icon, ReceiptText, X } from "lucide-react";
 import { ALL_ZONES, CATEGORIES, INITIAL_BOOKINGS, PRICELIST_DATA } from "./data";
 import { formatDateID, formatRupiah, MONTHS } from "./format";
 import {
@@ -11,7 +11,7 @@ import {
   datesCovered,
   isDateFull,
 } from "./lib/rules";
-import { useDialogBounce, usePageTransition, useSiteMotion } from "./motion";
+import { useDialogBounce, useGridStagger, usePageTransition, useSiteMotion } from "./motion";
 import { availableTabs, DEFAULT_TAB, pathForTab, tabForSlug } from "./tabs";
 
 const WEEKDAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -78,6 +78,9 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
   const [formStep, setFormStep] = useState(1);
   const { headerRef, rootRef } = useSiteMotion(displayedTab);
   const stepsPanelRef = useDialogBounce(stepsOpen);
+  // Kuncinya menggabungkan tab dan filter: keduanya mengganti isi kisi, dan
+  // keduanya harus memainkan ulang munculnya kartu satu per satu.
+  const priceGridRef = useGridStagger(`${displayedTab}:${categoryFilter}`);
   const todayKey = useMemo(() => dateToKey(new Date()), []);
   // Bagian yang diminta sebelum tabnya sempat dirender.
   const pendingScrollRef = useRef(null);
@@ -509,7 +512,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                   </h1>
                   <p className="hero-description">Ruang untuk kegiatan akademik, pertemuan, dan perayaan. Periksa jadwal, pilih paket, lalu lanjutkan pengajuan bersama pengelola.</p>
                   <div className="hero-actions">
-                    <button type="button" className="button button-primary" onClick={startBookingFlow}>Pesan Sekarang <ArrowUpRight size={15} strokeWidth={2.4} /></button>
+                    <button type="button" className="button button-primary" onClick={startBookingFlow}>Pesan Sekarang</button>
                   </div>
                   <div className="hero-footnote">Event Hall ± 2.500 kursi · {zoneNames.length} zona · Darussalam, Banda Aceh</div>
                 </div>
@@ -519,9 +522,9 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
             <section className="site-width intro-strip scroll-reveal" data-reveal>
               <div className="intro-copy">
                 <span className="eyebrow">ACADEMIC ACTIVITY CENTER</span>
-                <h2>Fasilitas dan layanan gedung.</h2>
+                <h2>Fasilitas dan layanan gedung</h2>
                 <p>AAC Dayan Dawood menyediakan beberapa zona untuk kegiatan akademik, kemahasiswaan, pemerintahan, dan masyarakat.</p>
-                <button className="text-link" type="button" onClick={() => navigate("pricelist")}>Lihat pilihan ruang dan tarif <ArrowRight size={15} strokeWidth={2.4} /></button>
+                <button className="button button-primary" type="button" onClick={() => navigate("pricelist")}>Lihat pilihan ruang dan tarif</button>
               </div>
               <div className="intro-stats">
                 <div><strong>± 2.500</strong><span>kapasitas Event Hall</span></div>
@@ -532,7 +535,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
 
             <section id="availability-calendar" className="site-width availability-section scroll-reveal" data-reveal aria-labelledby="calendar-title">
               <div className="section-heading">
-                <div><span className="eyebrow">KALENDER GEDUNG AAC</span><h2 id="calendar-title">Kalender ketersediaan gedung.</h2></div>
+                <div><span className="eyebrow">KALENDER GEDUNG AAC</span><h2 id="calendar-title">Kalender ketersediaan gedung</h2></div>
                 <p>Pilih tanggal untuk melihat agenda dan status ketersediaan setiap zona.</p>
               </div>
               <div className="calendar-layout">
@@ -621,7 +624,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                   {(selectedIsPast || selectedIsFull) && (
                     <p className="detail-blocked">{selectedIsPast ? "Tanggal ini sudah lewat, jadi tidak bisa dipesan." : "Seluruh zona pada tanggal ini sudah terpakai."}</p>
                   )}
-                  <button type="button" className="button button-primary detail-book" disabled={selectedIsPast || selectedIsFull} onClick={applyCalendarDate}>Pilih tanggal &amp; lihat tarif <ArrowRight size={15} strokeWidth={2.4} /></button>
+                  <button type="button" className="button button-primary detail-book" disabled={selectedIsPast || selectedIsFull} onClick={applyCalendarDate}>Pilih tanggal &amp; lihat tarif</button>
                 </aside>
               </div>
             </section>
@@ -630,11 +633,11 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
 
         {displayedTab === "pricelist" && (
           <section className="site-width page-section">
-            <div className="page-title"><span className="eyebrow">TARIF RESMI PENGELOLAAN GEDUNG AAC</span><h1>Daftar paket & tarif.</h1><p>Pilih kategori untuk melihat pilihan ruang, cakupan zona, dan tarif dasar.</p></div>
+            <div className="page-title"><span className="eyebrow">TARIF RESMI PENGELOLAAN GEDUNG AAC</span><h1>Daftar paket & tarif</h1><p>Pilih kategori untuk melihat pilihan ruang, cakupan zona, dan tarif dasar.</p></div>
             <div className="filter-row">
               {["ALL", ...CATEGORIES].map((category) => <button key={category} type="button" className={categoryFilter === category ? "filter-chip selected" : "filter-chip"} onClick={() => setCategoryFilter(category)}>{category === "ALL" ? "Semua kategori" : category}</button>)}
             </div>
-            <div className="price-grid">
+            <div className="price-grid" data-own-entrance ref={priceGridRef}>
               {filteredPrices.map((item) => (
                 <article className="price-card" key={item.id}>
                   <div className="price-card-top"><span className="price-category">{item.categoryLabel}</span><span className="price-unit">{item.unit}</span></div>
@@ -643,7 +646,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                   <div className="price-amount">
                     {item.isConcert ? <><strong>{formatRupiah(item.priceH1)} <small>/ jam H-1</small></strong><strong>{formatRupiah(item.priceDay)} <small>/ jam Hari-H</small></strong></> : <strong>{formatRupiah(item.price)} <small>/ {item.unit.toLowerCase()}</small></strong>}
                   </div>
-                  <button type="button" className="button button-primary" onClick={() => choosePackage(item)}>Pilih paket <ArrowRight size={15} strokeWidth={2.4} /></button>
+                  <button type="button" className="button button-primary" onClick={() => choosePackage(item)}>Pilih paket</button>
                 </article>
               ))}
             </div>
@@ -661,7 +664,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
             <div><span className="eyebrow">UNIVERSITAS SYIAH KUALA</span><h2>Academic Activity Center<br />Dayan Dawood</h2><p>Jl. Teuku Nyak Arief, Darussalam, Banda Aceh</p></div>
           </div>
           <div className="footer-links"><span className="footer-label">JELAJAHI</span><button type="button" onClick={() => navigate("beranda")}>Beranda</button><button type="button" onClick={() => navigate("pricelist")}>Daftar tarif</button><button type="button" onClick={startBookingFlow}>Pemesanan Gedung</button></div>
-          <div className="footer-contact"><span className="footer-label">KONFIRMASI & PEMBAYARAN</span><p>Hubungi pengelola untuk konfirmasi jadwal dan arahan pembayaran.</p><a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">Chat WhatsApp <ArrowUpRight size={15} strokeWidth={2.4} /></a></div>
+          <div className="footer-contact"><span className="footer-label">KONFIRMASI & PEMBAYARAN</span><p>Hubungi pengelola untuk konfirmasi jadwal dan arahan pembayaran.</p><a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">Chat WhatsApp</a></div>
         </div>
         <div className="site-width footer-bottom"><span>© Universitas Syiah Kuala · Layanan Pemesanan Gedung AAC</span><span>Darussalam, Banda Aceh</span></div>
       </footer>
@@ -680,26 +683,26 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
             <button className="modal-close" type="button" aria-label="Tutup alur pemesanan" onClick={() => setStepsOpen(false)}><X size={18} strokeWidth={2.4} /></button>
             <div className="steps-heading">
               <span className="eyebrow">ALUR PEMESANAN</span>
-              <h2 id="booking-steps-title">Alur pemesanan Gedung AAC.</h2>
+              <h2 id="booking-steps-title">Alur pemesanan Gedung AAC</h2>
             </div>
             <div className="steps-grid">
               <article className="step-card">
-                <div className="step-card-top"><span>01</span><span className="step-mark step-mark-calendar"><CalendarClock size={19} strokeWidth={2} /></span></div>
+                <div className="step-card-top"><span className="step-mark"><CalendarClock size={19} strokeWidth={2} /></span></div>
                 <h3>Pilih Waktu &amp; Tanggal</h3>
                 <p>Lihat agenda kampus di kalender AAC, lalu tentukan tanggal dan durasi yang masih tersedia.</p>
-                <button type="button" onClick={goToCalendar}>Lihat kalender <ArrowUpRight size={15} strokeWidth={2.4} /></button>
+                <button type="button" onClick={goToCalendar}>Lihat kalender</button>
               </article>
               <article className="step-card">
-                <div className="step-card-top"><span>02</span><span className="step-mark step-mark-package"><DoorOpen size={19} strokeWidth={2} /></span></div>
+                <div className="step-card-top"><span className="step-mark"><DoorOpen size={19} strokeWidth={2} /></span></div>
                 <h3>Pilih Paket Ruangan</h3>
                 <p>Sesuaikan kategori kegiatan dengan paket ruang dan zona, lengkap dengan tarif dasarnya.</p>
-                <button type="button" onClick={() => { setStepsOpen(false); navigate("pricelist"); }}>Daftar tarif <ArrowUpRight size={15} strokeWidth={2.4} /></button>
+                <button type="button" onClick={() => { setStepsOpen(false); navigate("pricelist"); }}>Daftar tarif</button>
               </article>
               <article className="step-card step-card-final">
-                <div className="step-card-top"><span>03</span><span className="step-mark step-mark-final"><ReceiptText size={19} strokeWidth={2} /></span></div>
+                <div className="step-card-top"><span className="step-mark"><ReceiptText size={19} strokeWidth={2} /></span></div>
                 <h3>Isi Data Pemesan &amp; Pembayaran</h3>
                 <p>Lengkapi data pemohon dan kirim pengajuan. Admin mengonfirmasi jadwal lalu memberi arahan pembayaran.</p>
-                <button type="button" onClick={() => { setStepsOpen(false); startBookingFlow(); }}>Mulai pemesanan <ArrowUpRight size={15} strokeWidth={2.4} /></button>
+                <button type="button" onClick={() => { setStepsOpen(false); startBookingFlow(); }}>Mulai pemesanan</button>
               </article>
             </div>
           </section>
@@ -717,7 +720,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
             onClick={(event) => event.stopPropagation()}
           >
             <button className="modal-close" type="button" aria-label="Tutup formulir pemesanan" onClick={closeBookingForm}><X size={18} strokeWidth={2.4} /></button>
-            <div className="booking-heading"><div><span className="eyebrow">FORMULIR RESERVASI</span><h2 id="booking-modal-title">Ajukan pemesanan.</h2></div><p>Lengkapi detail acara dan pemohon. Rincian akan disiapkan sebagai pesan WhatsApp untuk admin AAC.</p></div>
+            <div className="booking-heading"><div><span className="eyebrow">FORMULIR RESERVASI</span><h2 id="booking-modal-title">Ajukan pemesanan</h2></div><p>Lengkapi detail acara dan pemohon. Rincian akan disiapkan sebagai pesan WhatsApp untuk admin AAC.</p></div>
             <div className={twoStep ? `booking-layout booking-layout-steps step-${formStep}` : "booking-layout"}>
               <form className="booking-form panel" onSubmit={submitBooking}>
                 {twoStep && (
@@ -753,7 +756,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                 </div>
                 {form.date && (!twoStep || formStep === 1 || dateIssue || conflicts.length > 0) && <div className={dateIssue || conflicts.length ? "conflict-message conflict" : "conflict-message clear"}>{dateIssue ? <><strong>Tanggal tidak tersedia</strong><span>{dateIssue}</span></> : conflicts.length ? <><strong>Jadwal berbenturan</strong><span>{formatDateID(conflicts[0].date)} · {conflicts[0].zones.join(", ")} sudah digunakan oleh {conflicts[0].booking.eventName}.</span></> : <><strong>Tanggal dan zona tersedia</strong><span>Pengelola akan meninjau pengajuan sebelum mengunci jadwal.</span></>}</div>}
                 {twoStep && formStep === 1 ? (
-                  <button className="button button-primary submit-button" type="button" onClick={goToSecondStep}>Lanjutkan <ArrowRight size={15} strokeWidth={2.4} /></button>
+                  <button className="button button-primary submit-button" type="button" onClick={goToSecondStep}>Lanjutkan</button>
                 ) : (
                   <div className="form-actions">
                     {twoStep && <button className="button button-secondary" type="button" onClick={() => setFormStep(1)}>Kembali</button>}
