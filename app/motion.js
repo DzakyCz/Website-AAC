@@ -99,7 +99,17 @@ function heroEntrance(scope) {
     .fromTo(
       followers,
       { y: 12, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.52, stagger: 0.06 },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.52,
+        stagger: 0.06,
+        // Wajib: tanpa ini GSAP meninggalkan "transform: translate(0px, 0px)"
+        // sebagai gaya inline, dan gaya inline menang atas stylesheet. Tombol
+        // di hero jadi satu-satunya tombol yang tidak terangkat saat disinggahi
+        // — :hover-nya cocok, warnanya berubah, tapi transform-nya tertimpa.
+        clearProps: "opacity,transform",
+      },
       0.35,
     );
 }
@@ -114,10 +124,13 @@ function setIfPresent(scope, selector, vars) {
 /** Reduced motion: the hero is simply there, fully readable, at first paint. */
 function heroEntranceReduced(scope) {
   setIfPresent(scope, ".hero-line > *", { yPercent: 0 });
+  // clearProps, bukan y: 0 — menulis y: 0 tetap meninggalkan transform inline
+  // yang menimpa :hover. Di sini memang tidak ada yang dianimasikan, jadi
+  // membersihkannya sudah cukup untuk membuat semuanya terbaca.
   setIfPresent(
     scope,
     ".hero-eyebrow, .hero-overline, .hero-description, .hero-actions > *, .hero-footnote",
-    { y: 0, opacity: 1 },
+    { clearProps: "opacity,transform" },
   );
   setIfPresent(scope, ".hero-image", { scale: 1 });
 }
@@ -144,6 +157,30 @@ function sectionReveals(scope) {
 
 function sectionRevealsReduced(scope) {
   setIfPresent(scope, "[data-reveal]", { y: 0, opacity: 1 });
+}
+
+/**
+ * The blocks a new page brings in one by one.
+ *
+ * A page built from several sections staggers those sections. A page that is a
+ * single section staggers the blocks inside it instead, so it too arrives
+ * piece by piece rather than as one slab.
+ *
+ * Sections carrying [data-reveal] are left out: they have their own scroll
+ * reveal, and animating them here as well would leave two tweens fighting over
+ * the same opacity. On the home page that leaves the hero, which brings itself
+ * in line by line through heroEntrance.
+ */
+function enterTargets(main) {
+  const sections = Array.from(main.querySelectorAll(":scope > section"));
+
+  if (sections.length === 1) {
+    const blocks = Array.from(sections[0].children);
+    if (blocks.length) return blocks;
+  }
+
+  const staggerable = sections.filter((section) => !section.hasAttribute("data-reveal"));
+  return staggerable.length ? staggerable : [main];
 }
 
 /**
@@ -174,8 +211,8 @@ export function usePageTransition(activeTab) {
 
     const leaving = gsap.to(main, {
       opacity: 0,
-      y: -12,
-      duration: 0.18,
+      y: -22,
+      duration: 0.24,
       ease: "power2.in",
       onComplete: () => {
         // A new page starts at its top, never half way down the last one.
@@ -195,14 +232,29 @@ export function usePageTransition(activeTab) {
       return;
     }
     if (!main) return;
+
+    const targets = enterTargets(main);
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       gsap.set(main, { opacity: 1, y: 0 });
+      gsap.set(targets, { opacity: 1, y: 0 });
       return;
     }
+
+    gsap.set(main, { opacity: 1, y: 0 });
     gsap.fromTo(
-      main,
-      { opacity: 0, y: 12 },
-      { opacity: 1, y: 0, duration: 0.42, ease: EASE_ENTER, clearProps: "opacity,transform" },
+      targets,
+      { opacity: 0, y: 34 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.62,
+        ease: EASE_ENTER,
+        // Wide enough apart that the blocks read as arriving one after the
+        // other, rather than as one block with soft edges.
+        stagger: 0.12,
+        clearProps: "opacity,transform",
+      },
     );
   }, [displayedTab]);
 
@@ -265,4 +317,93 @@ export function useSiteMotion(activeTab) {
   }, [activeTab]);
 
   return { headerRef, rootRef };
+}
+
+/**
+ * Masuknya dialog "Cara Pesan": tumbuh dari titik kecil di tengah layar, lalu
+ * memantul begitu sampai ukuran penuh. Kartunya menyusul satu per satu.
+ *
+ * Pantulannya dipercayakan pada ease "bounce.out" milik GSAP, bukan pada
+ * rangkaian ayunan yang ditulis tangan. Yang membuat pantulan terasa bukan
+ * besar ayunannya melainkan tabrakannya: kecepatan harus berbalik mendadak di
+ * titik balik. Ayunan tulisan tangan sebelumnya memakai power2.inOut di kedua
+ * sisi, jadi panel sampai di puncak pelan lalu berangkat pelan — besarnya
+ * terukur, tapi tidak ada tumbukan yang bisa dirasakan. bounce.out justru
+ * sebaliknya: ia menabrak ukuran penuh dengan kecepatan penuh, memantul balik,
+ * menabrak lagi, tiga kali, makin kecil.
+ *
+ * Efek sampingnya menguntungkan: bounce.out tidak pernah melewati nilai
+ * tujuannya, jadi panel tidak pernah lebih besar dari ukuran penuhnya dan
+ * mustahil terpotong layar — berapa pun besar pantulannya.
+ *
+ * Titik tumpu skala dibiarkan di tengah (bawaan transform-origin), dan backdrop
+ * memusatkan panelnya, jadi ia benar-benar tumbuh dari tengah layar.
+ *
+ * Ini satu-satunya masuk di situs ini yang melewati titik istirahatnya —
+ * entrance lain sengaja tidak pernah overshoot (lihat EASE_ENTER di atas).
+ */
+export function useDialogBounce(open) {
+  const panelRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return undefined;
+
+    const cards = panel.querySelectorAll(".step-card");
+    const backdrop = panel.closest(".modal-backdrop");
+
+    // Reduced motion: dialognya langsung ada, utuh dan terbaca.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set(panel, { scale: 1, opacity: 1 });
+      if (backdrop) gsap.set(backdrop, { opacity: 1 });
+      if (cards.length) gsap.set(cards, { opacity: 1, y: 0 });
+      return undefined;
+    }
+
+    const timeline = gsap.timeline();
+
+    // Layar gelapnya datang lebih dulu dan cepat, supaya panel kecil itu
+    // tumbuh di atas latar yang sudah tenang, bukan bersamaan dengannya.
+    if (backdrop) {
+      timeline.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "none" }, 0);
+    }
+
+    timeline
+      // Skala: membesar dari tengah lalu memantul di ukuran penuh.
+      .fromTo(
+        panel,
+        { scale: 0.3 },
+        { scale: 1, duration: 0.88, ease: "bounce.out" },
+        0.06,
+      )
+      // Opasitas dipisah: kalau ikut dipantulkan, panelnya ikut berkedip.
+      .fromTo(panel, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.06);
+
+    // Isinya selesai sebelum pantulan panel dimulai, jadi pantulannya tidak
+    // berebut perhatian dengan kartu yang masih bermunculan.
+    if (cards.length) {
+      timeline.fromTo(
+        cards,
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.2,
+          ease: EASE_ENTER,
+          stagger: 0.035,
+          // .step-card punya "transition: transform 240ms" untuk efek hover.
+          // Dibiarkan hidup, ia mengejar tiap frame GSAP dengan jeda 240ms dan
+          // gerakan kartunya jadi lembek. Dimatikan selama tween, lalu
+          // dikembalikan lewat clearProps bersama sisanya.
+          onStart: () => gsap.set(cards, { transition: "none" }),
+          clearProps: "opacity,transform,transition",
+        },
+        0.12,
+      );
+    }
+
+    return () => timeline.kill();
+  }, [open]);
+
+  return panelRef;
 }

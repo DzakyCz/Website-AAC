@@ -1,3 +1,6 @@
+// Kategori acara, urut seperti di daftar tarif resmi.
+export const CATEGORIES = ["Seminar", "Resepsi", "Pameran", "Wisuda", "Komersil"];
+
 export const ALL_ZONES = [
   "Event Hall",
   "Lobby Bawah",

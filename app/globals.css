@@ -429,16 +429,21 @@ img {
   transition: transform 180ms cubic-bezier(0.2, 0.7, 0.25, 1);
 }
 
+/* Tombol yang bisa ditekan terangkat dan sedikit membesar saat disinggahi.
+   :not(:disabled) menjaga janji itu tetap jujur — tombol yang mati tidak ikut
+   bergerak, jadi gerakan ini selalu berarti "ini bisa diklik". */
 .button:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translateY(-3px) scale(1.035);
 }
 
 .button:hover:not(:disabled) svg {
   transform: translateX(3px);
 }
 
+/* Ditekan: turun kembali dan mengecil sedikit di bawah ukuran diamnya, jadi
+   kliknya terasa seperti menekan benda, bukan memadamkan hover. */
 .button:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0) scale(0.97);
 }
 
 /* Two button styles on the whole page, no more: a gold primary for the one
@@ -454,6 +459,9 @@ img {
 
 .button-primary:hover:not(:disabled) {
   background: #cf9f45;
+  /* Bayangannya ikut melebar dan menjauh, supaya membesarnya terbaca sebagai
+     terangkat dari halaman, bukan sekadar jadi lebih besar di tempat. */
+  box-shadow: 0 11px 24px rgba(192, 138, 46, 0.3);
 }
 
 .button-secondary {
@@ -465,6 +473,7 @@ img {
 .button-secondary:hover:not(:disabled) {
   border-color: rgba(23, 48, 79, 0.3);
   background: #fdfbf6;
+  box-shadow: 0 9px 20px rgba(23, 48, 79, 0.13);
 }
 
 .hero-footnote {
@@ -581,26 +590,38 @@ img {
   color: #efe9dd;
 }
 
-.booking-steps {
+/* Dialog "Cara Pesan". Panel yang sama seperti dulu di beranda, kini dibuka
+   dari navbar. Tingginya dibatasi agar tiga kartunya tetap muat di laptop
+   pendek, dan sisanya digulir di dalam dialog, bukan di halaman di baliknya. */
+.steps-modal {
   position: relative;
-  margin-bottom: 5rem;
-  overflow: hidden;
-  padding: clamp(1.35rem, 4vw, 3rem);
+  width: min(1080px, 100%);
+  max-height: min(92vh, 860px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: clamp(1.35rem, 4vw, 2.6rem);
   border: 1px solid rgba(23, 48, 79, 0.07);
   border-radius: 1.4rem;
   background:
     radial-gradient(circle at 100% 0%, rgba(217, 164, 65, 0.13), transparent 31%),
     linear-gradient(125deg, #f6f1e6 0%, #fff 58%, #f6f1e6 100%);
   background-size: 160% 160%;
-  box-shadow: 0 20px 55px rgba(23, 48, 79, 0.055);
+  box-shadow: 0 28px 80px rgba(8, 24, 25, 0.28);
   animation: gradient-flow 18s ease-in-out infinite alternate;
 }
 
+.steps-modal::-webkit-scrollbar {
+  display: none;
+}
+
+/* Beri ruang untuk tombol tutup di pojok. */
+.steps-modal .steps-heading {
+  padding-right: 2.6rem;
+}
+
 .steps-heading {
-  display: grid;
-  grid-template-columns: calc(7 * (100% + 24px) / 12 - 24px) 1fr;
-  align-items: start;
-  gap: 24px;
   margin-bottom: 1.7rem;
 }
 
@@ -611,14 +632,6 @@ img {
   font-size: var(--h2);
   line-height: 1.13;
   letter-spacing: -0.035em;
-}
-
-.steps-heading p {
-  max-width: none;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.72rem;
-  line-height: 1.7;
 }
 
 .steps-grid {
@@ -641,8 +654,12 @@ img {
   transition: transform 240ms cubic-bezier(0.2, 0.7, 0.25, 1), border-color 240ms ease, box-shadow 240ms ease;
 }
 
+/* Terangkat dan sedikit membesar, sama seperti .button. Skalanya lebih kecil
+   dari tombol (1.03 : 1.035) karena kartunya jauh lebih besar — pada kotak
+   selebar ini, persentase yang sama akan bergerak terlalu jauh. Sisa
+   tumbuhnya ~4px per sisi, masih di dalam gap 0.8rem antar kartu. */
 .step-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-5px) scale(1.03);
   border-color: rgba(27, 63, 102, 0.22);
   box-shadow: 0 16px 30px rgba(23, 48, 79, 0.09);
 }
@@ -724,6 +741,48 @@ img {
 .step-card a:hover span,
 .step-card button:hover span {
   transform: translate(2px, -2px);
+}
+
+/* Seluruh kartu bisa diklik.
+ *
+ * Bukan dengan membungkus kartunya jadi <button> — di dalamnya sudah ada
+ * tombol, dan tombol di dalam tombol itu HTML yang tidak sah serta kacau di
+ * pembaca layar. Yang dilakukan di sini: tautan yang sudah ada dilebarkan
+ * daerah kliknya lewat ::after sampai menutupi seluruh kartu.
+ *
+ * Hasilnya tetap satu elemen interaktif — satu perhentian Tab, satu nama yang
+ * dibacakan ("Lihat kalender"), bukan tiga. Kartu tetap <article> dengan isi
+ * yang terbaca biasa.
+ *
+ * Harganya: teks di dalam kartu tidak bisa lagi diseleksi, karena lapisan ini
+ * menutupinya. Untuk kartu sependek ini, tidak ada yang hilang. */
+.step-card a::after,
+.step-card button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+/* Fokus papan ketik ditandai pada kartunya, bukan cuma pada teks tautannya,
+   supaya penandanya sepadan dengan daerah yang sebenarnya bisa diklik. */
+.step-card:has(a:focus-visible),
+.step-card:has(button:focus-visible) {
+  transform: translateY(-5px) scale(1.03);
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.step-card a:focus-visible,
+.step-card button:focus-visible {
+  outline: none;
+}
+
+/* Ditekan: mengendur sedikit, sama seperti .button, jadi kliknya terasa
+   mengenai kartunya dan bukan hanya tulisan di dalamnya. */
+.step-card:has(a:active),
+.step-card:has(button:active) {
+  transform: translateY(-1px) scale(1.005);
 }
 
 .step-card-final {
@@ -1469,17 +1528,19 @@ img {
   gap: 0.6rem;
 }
 
-.booking-modal .whatsapp-notice {
-  margin-top: 0.6rem;
-}
-
 .booking-modal .conflict-message {
   margin-top: 0.7rem;
   padding: 0.65rem 0.75rem;
 }
 
+/* Sedikit lebih renggang daripada jarak antar kolom isian (0.6rem): ini
+   pemisah antara kabar status dan tindakan, jadi bukan sekadar baris berikutnya. */
 .booking-modal .submit-button {
-  margin-top: 0.7rem;
+  margin-top: 1rem;
+}
+
+.booking-modal .form-actions {
+  margin-top: 1rem;
 }
 
 .booking-modal .booking-form {
@@ -1593,9 +1654,14 @@ img {
   background: var(--gold);
 }
 
+/* Jarak ke apa pun di atasnya ada di sini, bukan di tombolnya: .form-actions
+   membungkus tombolnya, dan .submit-button di dalamnya dinolkan margin-nya
+   supaya kedua tombol sejajar. Tanpa margin di pembungkus, barisnya menempel
+   ke kotak status di atasnya. */
 .form-actions {
   display: flex;
   gap: 0.6rem;
+  margin-top: 1rem;
 }
 
 .form-actions .submit-button {
@@ -1803,29 +1869,6 @@ img {
   margin-top: 1rem;
 }
 
-.whatsapp-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  margin: 1rem 0 0;
-  color: var(--muted);
-  font-size: 0.64rem;
-  line-height: 1.55;
-}
-
-.whatsapp-notice > span {
-  display: grid;
-  flex: 0 0 27px;
-  width: 27px;
-  height: 27px;
-  place-items: center;
-  border-radius: 8px;
-  color: #286644;
-  background: #e2f1e7;
-  font-size: 0.54rem;
-  font-weight: 800;
-}
-
 .cost-card {
   position: sticky;
   top: 105px;
@@ -1939,195 +1982,6 @@ img {
   color: #c7d4ce;
   font-size: 0.59rem;
   line-height: 1.55;
-}
-
-.request-id {
-  color: var(--teal);
-  font-size: 0.62rem;
-  font-weight: 700;
-}
-
-.admin-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.admin-stats > div {
-  display: grid;
-  gap: 0.45rem;
-  padding: 1rem;
-  border: 1px solid rgba(23, 50, 79, 0.08);
-  border-radius: 1rem;
-  background: var(--paper);
-}
-
-.admin-stats small {
-  color: var(--muted);
-  font-size: 0.61rem;
-  font-weight: 700;
-}
-
-.admin-stats strong {
-  color: var(--ink);
-  font-size: 1.3rem;
-}
-
-.admin-stats > div:last-child strong {
-  font-size: 1rem;
-}
-
-.admin-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(270px, 0.7fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 0.8rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.panel-heading h2,
-.block-panel h2 {
-  margin: 0;
-  color: var(--ink-deep);
-  font-family: var(--font-ui);
-  font-size: 1.35rem;
-  font-weight: 700;
-}
-
-.panel-heading span {
-  color: var(--muted);
-  font-size: 0.63rem;
-}
-
-.admin-list {
-  display: grid;
-}
-
-.admin-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.admin-item:last-child {
-  border-bottom: 0;
-}
-
-.admin-item h3 {
-  margin: 0.35rem 0 0.2rem;
-  color: var(--ink);
-  font-size: 0.78rem;
-}
-
-.admin-item p {
-  margin: 0 0 0.3rem;
-  color: var(--muted);
-  font-size: 0.61rem;
-  line-height: 1.5;
-}
-
-.admin-item > div:first-child > strong {
-  color: var(--teal-dark);
-  font-size: 0.68rem;
-}
-
-.admin-actions {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.small-action {
-  padding: 0.5rem 0.62rem;
-  border: 0;
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 0.56rem;
-  font-weight: 600;
-}
-
-.small-action.approve {
-  color: white;
-  background: var(--teal);
-}
-
-.small-action.reject {
-  color: #a25343;
-  background: #f7e4de;
-}
-
-.small-action.neutral {
-  color: var(--ink);
-  background: #f6f1e6;
-}
-
-.block-panel > .eyebrow {
-  margin-bottom: 0.5rem;
-}
-
-.block-panel > p {
-  margin: 0.55rem 0 1rem;
-  color: var(--muted);
-  font-size: 0.68rem;
-  line-height: 1.6;
-}
-
-.block-panel form {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.block-panel form .button {
-  width: 100%;
-  margin-top: 0.2rem;
-}
-
-.blocked-list {
-  margin-top: 1.2rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
-.blocked-list h3 {
-  margin: 0 0 0.6rem;
-  color: var(--muted);
-  font-size: 0.63rem;
-  text-transform: uppercase;
-}
-
-.blocked-list > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0;
-  color: #875144;
-  font-size: 0.62rem;
-  line-height: 1.4;
-}
-
-.blocked-list button {
-  flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: 50%;
-  color: #9e5545;
-  background: #f7e4de;
-  cursor: pointer;
-  font-size: 1rem;
 }
 
 .site-footer {
@@ -2458,8 +2312,7 @@ img {
     grid-template-columns: 1fr 0.85fr;
   }
 
-.booking-layout,
-  .admin-layout {
+.booking-layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(270px, 0.8fr);
   }
 }
@@ -2526,16 +2379,6 @@ img {
     padding-block: 4rem 3.5rem;
   }
 
-  .steps-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.7rem;
-  }
-
-  .steps-heading p {
-    max-width: 540px;
-  }
-
   .steps-grid {
     grid-template-columns: 1fr;
   }
@@ -2573,8 +2416,7 @@ img {
   }
 
   .calendar-layout,
-  .booking-layout,
-  .admin-layout {
+  .booking-layout {
     grid-template-columns: 1fr;
   }
 
@@ -2601,15 +2443,6 @@ img {
 
   .cost-card {
     position: static;
-  }
-
-  .admin-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .admin-item {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .footer-main {
@@ -2666,8 +2499,7 @@ img {
     font-size: 0.82rem;
   }
 
-  .booking-steps {
-    margin-bottom: 3.5rem;
+  .steps-modal {
     padding: 1rem;
     border-radius: 1.05rem;
   }
