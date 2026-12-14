@@ -1141,31 +1141,60 @@ img {
   line-height: 1.5;
 }
 
+/* Lingkaran penanda "hari ini". Hitamnya hitam situs ini (#112840), bukan
+   #000 - pada garis 1px keduanya tidak terbedakan, dan #000 akan jadi
+   satu-satunya hitam murni di seluruh halaman.
+
+   Emas tua sebelumnya cuma 3,40:1 di atas sel hijau muda; hitam ini 13,9:1,
+   jadi lingkarannya tidak lagi hilang di layar terang. */
 .date-today:not(.date-selected) .date-number {
-  box-shadow: inset 0 0 0 1px var(--gold-ink);
+  box-shadow: inset 0 0 0 1px var(--ink-deep);
 }
 
-/* Sel terpilih satu-satunya yang boleh berisi di antara sel putih lainnya.
-   Nada abu dingin, bukan krem, supaya sewarna keluarga halaman. */
-/* Latar sel sudah dipakai untuk status, jadi pilihan ditandai garis tepi
-   navy dan lingkaran hijau di angkanya - bukan dengan latar abu, yang kini
-   berarti "sudah lewat". */
-.date-selected {
-  opacity: 1;
-  border-color: var(--ink-deep);
+/* Tanggal terpilih mengisi seluruh latar selnya, tanpa garis tepi dan tanpa
+   lingkaran di angkanya.
+
+   Latarnya rona status sel itu sendiri yang dipekatkan, bukan hijau untuk
+   semua. Sejak tanggal penuh bisa dibuka, memilih 17 Desember dengan latar
+   hijau akan mengatakan "tersedia" tentang hari yang justru penuh - persis
+   kebalikan dari keterangan di sebelahnya. Yang dipekatkan rona, bukan arti:
+   hijau tetap hijau, merah tetap merah, cuma lebih tua. */
+.date-cell.date-selected:not(.date-full):not(.date-past) {
+  background: #4e7f64;
 }
 
-.date-selected:hover {
-  border-color: var(--ink-deep);
+/* Merah pekat, bukan maroon. #a8543f dulu cuma 45% jenuh - pada tingkat itu
+   ia terbaca cokelat bata, bukan merah. Ronanya tetap di keluarga koral situs
+   ini (H5, koralnya H9), yang dinaikkan kejenuhannya ke 75%. */
+.date-cell.date-full.date-selected:not(.date-past) {
+  background: #c42b1c;
 }
 
-/* Hijau yang sama persis dengan label "Tersedia" di sel tanggal (#528469),
-   supaya lingkaran terpilih dan status ketersediaan berasal dari satu warna.
-   Tulisannya putih, bukan tinta gelap: pada hijau ini putih memberi 4,32:1
-   sedangkan tinta hanya 3,63:1. */
-.date-selected .date-number {
-  color: white;
-  background: #528469;
+.date-cell.date-past.date-selected {
+  background: #6a7582;
+}
+
+/* Putih, bukan tinta gelap. Angkanya 14px tebal di layar lebar dan 13px di
+   layar sempit - keduanya di bawah ambang "teks besar" WCAG (18,67px tebal),
+   jadi keduanya perlu 4,5:1. Hijaunya sengaja setingkat lebih tua daripada
+   #528469 titik "Tersedia": pada warna aslinya putih cuma 4,32:1 dan jatuh
+   di bawah ambang. Terukur sekarang: putih 4,62:1 di atas hijau, 5,66:1 di
+   atas merah, 4,69:1 di atas abu. */
+.date-cell.date-selected .date-number {
+  color: #ffffff;
+  background: transparent;
+}
+
+/* Titik agendanya ikut memutih: di atas latar setua ini titik emas tinggal
+   1,21:1 dan titik koral 1,04:1 - keduanya lenyap. Ketiga jenisnya jadi
+   seragam putih, dan itu cukup: tanggal inilah yang agendanya sedang
+   diuraikan lengkap dengan nama dan statusnya di panel sebelahnya. */
+.date-cell.date-selected .calendar-markers i {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.date-cell.date-selected .calendar-markers b {
+  color: #ffffff;
 }
 
 .date-cell:focus-visible {
@@ -1454,6 +1483,20 @@ img {
   scroll-margin-top: calc(var(--header-overlay) + 1rem);
 }
 
+/* Pita ketersediaan di atas kisi tarif. Nada krem yang sama dengan pita
+   "Data contoh" di kalender - keduanya keterangan tentang daftarnya, bukan
+   peringatan tentang satu kartu. */
+.price-date-note {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  background: #fdf4df;
+  color: #7a5c12;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .price-card {
   display: flex;
   min-height: 290px;
@@ -1540,6 +1583,41 @@ img {
   width: 100%;
   min-height: 40px;
   margin-top: 0.8rem;
+}
+
+/* Kartu yang ruangannya sudah terpakai tidak diredupkan seluruhnya: tarif dan
+   cakupan zonanya justru masih perlu dibaca untuk membandingkan paket
+   pengganti. Yang ditandai cuma tepi dan tombolnya.
+
+   Ditulis sesudah .price-card, bukan sebelumnya: keduanya sama khusus, jadi
+   yang belakangan yang menang. Di urutan sebaliknya latar dan tepi di sini
+   tidak pernah terpakai sama sekali. */
+.price-card-taken {
+  border-color: rgba(182, 95, 80, 0.45);
+  background: #fffaf8;
+}
+
+.price-taken-note {
+  margin: 0 0 0.7rem;
+  color: #8c3a2b;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+/* Tombolnya tidak diredupkan, tapi diganti rupanya.
+
+   Aturan global button:disabled meredupkan ke 0,48, dan pada nilai itu emas
+   dan tintanya sama-sama pudar ke arah putih - tulisan "Ruangan tidak
+   tersedia" tinggal 2,45:1, nyaris tidak terbaca. Padahal justru kalimat
+   itulah keterangan yang dicari pengunjung. Versi koral pucat ini 6,17:1,
+   dan tetap terbaca sebagai tombol yang tidak bisa ditekan karena warnanya
+   datar, bukan emas yang menonjol. */
+.price-card-taken > .button:disabled {
+  opacity: 1;
+  border-color: transparent;
+  color: #8c3a2b;
+  background: #f7e3de;
 }
 
 /* Pemecah halaman daftar tarif. Hanya muncul kalau kisinya memang dipecah —
@@ -2522,8 +2600,17 @@ img {
     border-radius: 0.7rem;
   }
 
+  /* Halaman yang sedang dibuka ditandai navy pekat, bukan krem tua.
+
+     Krem #f1ebdd cuma 1,09:1 di atas panel #fdfbf6 - di telepon, di bawah
+     matahari, barisnya nyaris tidak kelihatan ditandai sama sekali, dan yang
+     sedikit terlihat lebih mirip baris yang dipadamkan daripada halaman yang
+     sedang dibuka. Navy ini warna yang sama dengan garis bawah penanda tab di
+     layar lebar, jadi "Anda di sini" diucapkan dengan satu bahasa di kedua
+     tata letak. */
   .main-nav .nav-link.active {
-    background: #f1ebdd;
+    color: #fdfbf6;
+    background: var(--ink-deep);
   }
 
   /* the underline belongs to the inline bar, not to a stacked list */

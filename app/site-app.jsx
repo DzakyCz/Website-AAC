@@ -9,6 +9,7 @@ import {
   bookingsOnDate as getBookingsOnDate,
   dateToKey,
   datesCovered,
+  findConflicts,
   isDateFull,
 } from "./lib/rules";
 import { useDialogBounce, useGridStagger, usePageTransition, useSiteMotion } from "./motion";
@@ -110,6 +111,30 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
   const [formStep, setFormStep] = useState(1);
   const { headerRef, rootRef } = useSiteMotion(displayedTab);
   const stepsPanelRef = useDialogBounce(stepsOpen);
+
+  /**
+   * Zona yang sudah terpakai pada tanggal yang dipilih pengunjung, per paket.
+   *
+   * Tanpa ini, memilih 24 Desember di kalender lalu menekan "Pilih paket" pada
+   * Ruang Event Hall membawa pengunjung sampai ke dalam formulir sebelum ada
+   * yang memberi tahu bahwa ruangannya sudah dipakai Expo hari itu. Kartunya
+   * sekarang mengatakannya di daftar, sebelum ditekan.
+   *
+   * Diperiksa untuk tanggal itu saja, satu hari. Durasi acara baru diisi di
+   * formulir, jadi pemesanan dua hari yang bentrok di hari keduanya tetap
+   * dijaring pesan bentrok di formulir - label di sini sengaja menyebut
+   * tanggalnya supaya tidak menjanjikan lebih dari yang diperiksanya.
+   */
+  const takenZonesByPackage = useMemo(() => {
+    const map = new Map();
+    if (!form.date) return map;
+    for (const item of PRICELIST_DATA) {
+      const bentrok = findConflicts(bookings, { zones: item.zones, date: form.date, days: 1 });
+      const zona = [...new Set(bentrok.flatMap((entry) => entry.zones))];
+      if (zona.length) map.set(item.id, zona);
+    }
+    return map;
+  }, [bookings, form.date]);
 
   // Daftar tarif: disaring kategori dulu, lalu dipecah jadi beberapa halaman
   // kalau layarnya sempit.
@@ -490,6 +515,17 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
   }
 
   function choosePackage(item) {
+    // Tombolnya memang sudah dipadamkan, tapi penjaganya tetap di sini: yang
+    // memutuskan boleh-tidaknya adalah aturan, bukan atribut disabled yang
+    // bisa dilepas siapa saja dari peramban.
+    const terpakai = takenZonesByPackage.get(item.id);
+    if (terpakai) {
+      showMessage(
+        `${terpakai.join(", ")} sudah terpakai pada ${formatDateID(form.date)}. Pilih paket atau tanggal lain.`,
+        "error",
+      );
+      return;
+    }
     setForm((current) => ({ ...current, category: item.category, packageId: item.id }));
     openBookingForm();
     showMessage("Paket berhasil dipilih ke formulir pemesanan.", "success");
@@ -752,18 +788,44 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
             <div className="filter-row">
               {["ALL", ...CATEGORIES].map((category) => <button key={category} type="button" className={categoryFilter === category ? "filter-chip selected" : "filter-chip"} onClick={() => { setCategoryFilter(category); setRequestedPricePage(1); }}>{category === "ALL" ? "Semua kategori" : category}</button>)}
             </div>
+            {/* Kartu yang padam perlu sebabnya disebutkan di satu tempat. Tanpa
+                baris ini, pengunjung yang datang dari kalender melihat separuh
+                daftarnya mati tanpa penjelasan apa pun. */}
+            {form.date && (
+              <p className="price-date-note">
+                Ketersediaan ditampilkan untuk <strong>{formatDateID(form.date)}</strong>.
+                {takenZonesByPackage.size > 0
+                  ? " Paket yang ruangannya sudah terpakai pada tanggal itu tidak bisa dipilih."
+                  : " Seluruh paket masih bisa dipesan pada tanggal itu."}
+              </p>
+            )}
             <div className="price-grid" data-own-entrance ref={priceGridRef}>
-              {visiblePrices.map((item) => (
-                <article className="price-card" key={item.id}>
+              {visiblePrices.map((item) => {
+                const terpakai = takenZonesByPackage.get(item.id);
+                return (
+                <article className={terpakai ? "price-card price-card-taken" : "price-card"} key={item.id}>
                   <div className="price-card-top"><span className="price-category">{item.categoryLabel}</span><span className="price-unit">{item.unit}</span></div>
                   <h2>{item.name}</h2>
                   <p className="price-zones">{item.zones.join(" · ")}</p>
                   <div className="price-amount">
                     {item.isConcert ? <><strong>{formatRupiah(item.priceH1)} <small>/ jam H-1</small></strong><strong>{formatRupiah(item.priceDay)} <small>/ jam Hari-H</small></strong></> : <strong>{formatRupiah(item.price)} <small>/ {item.unit.toLowerCase()}</small></strong>}
                   </div>
-                  <button type="button" className="button button-primary" onClick={() => choosePackage(item)}>Pilih paket</button>
+                  {/* Zona yang bentrok disebutkan namanya, bukan cuma "tidak
+                      tersedia": pada paket berisi empat zona, mengetahui yang
+                      mana yang terpakai menentukan paket pengganti mana yang
+                      masuk akal dicoba. */}
+                  {terpakai && <p className="price-taken-note">{terpakai.join(", ")} sudah terpakai pada tanggal ini.</p>}
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    disabled={Boolean(terpakai)}
+                    onClick={() => choosePackage(item)}
+                  >
+                    {terpakai ? "Ruangan tidak tersedia" : "Pilih paket"}
+                  </button>
                 </article>
-              ))}
+                );
+              })}
             </div>
             {pricePageCount > 1 && (
               <nav className="pager" aria-label="Halaman daftar tarif">
