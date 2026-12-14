@@ -1,3 +1,5 @@
+import { dateToKey } from "./lib/rules";
+
 // Kategori acara, urut seperti di daftar tarif resmi.
 export const CATEGORIES = ["Seminar", "Resepsi", "Pameran", "Wisuda", "Komersil"];
 
@@ -29,6 +31,40 @@ export const PRICELIST_DATA = [
   { id: "KON-ALL", category: "Komersil", categoryLabel: "Komersil (Konser)", name: "Event Hall + Lobby Bawah + Lobby VIP", unit: "Jam (H-1 & Hari-H)", priceH1: 1000000, priceDay: 1500000, zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"], isConcert: true },
 ];
 
+/**
+ * Tanggal data contoh dihitung relatif terhadap hari ini, bukan ditulis tetap.
+ *
+ * Versi sebelumnya memakai tanggal November 2026 yang ditulis langsung. Begitu
+ * November lewat, kalender bulan berjalan jadi kosong melompong dan melaporkan
+ * seluruh hari tersedia - keterangan yang keliru tentang gedung yang nyata.
+ * Dengan selisih hari, peragaannya tidak pernah basi lagi.
+ *
+ * Ini tetap data karangan. Label "Data contoh" di kartu kalender yang
+ * mengatakannya kepada pengunjung; jangan dihapus selama data ini masih di sini.
+ */
+function hariDariSekarang(selisih) {
+  const tanggal = new Date();
+  tanggal.setDate(tanggal.getDate() + selisih);
+  return dateToKey(tanggal);
+}
+
+const BULAN_SINGKAT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+/** "2 Hari (17 - 18 Des 2026)", dan "30 Nov - 1 Des" saat menyeberang bulan. */
+function rentangDuaHari(kunci) {
+  const [tahun, bulan, hari] = kunci.split("-").map(Number);
+  const mulai = new Date(tahun, bulan - 1, hari);
+  const akhir = new Date(tahun, bulan - 1, hari + 1);
+  const awalTertulis = mulai.getMonth() === akhir.getMonth()
+    ? String(mulai.getDate())
+    : `${mulai.getDate()} ${BULAN_SINGKAT[mulai.getMonth()]}`;
+  return `2 Hari (${awalTertulis} - ${akhir.getDate()} ${BULAN_SINGKAT[akhir.getMonth()]} ${akhir.getFullYear()})`;
+}
+
+const DEMO_WISUDA = hariDariSekarang(3);
+const DEMO_PAMERAN = hariDariSekarang(10);
+const DEMO_RESEPSI = hariDariSekarang(14);
+
 export const INITIAL_BOOKINGS = [
   {
     id: "BK-2026-001",
@@ -38,9 +74,9 @@ export const INITIAL_BOOKINGS = [
     category: "Wisuda",
     packageName: "Paket I (Ruang Event Hall + Lobby Bawah + Lobby VIP + Ruang VIP)",
     zones: ["Event Hall", "Lobby Bawah", "Lobby VIP", "Ruang VIP"],
-    date: "2026-11-11",
+    date: DEMO_WISUDA,
     days: 2,
-    durationText: "2 Hari (11 - 12 Nov 2026)",
+    durationText: rentangDuaHari(DEMO_WISUDA),
     totalCost: 30000000,
     status: "Booked",
     paymentProof: "Disposisi Internal USK",
@@ -54,7 +90,7 @@ export const INITIAL_BOOKINGS = [
     category: "Pameran",
     packageName: "Ruang Event Hall",
     zones: ["Event Hall"],
-    date: "2026-11-18",
+    date: DEMO_PAMERAN,
     days: 1,
     durationText: "1 Hari",
     totalCost: 7000000,
@@ -70,7 +106,7 @@ export const INITIAL_BOOKINGS = [
     category: "Seminar",
     packageName: "Flamboyan Lantai III",
     zones: ["Flamboyan Lt. III"],
-    date: "2026-11-18",
+    date: DEMO_PAMERAN,
     days: 1,
     durationText: "1 Hari",
     totalCost: 3500000,
@@ -86,7 +122,7 @@ export const INITIAL_BOOKINGS = [
     category: "Resepsi",
     packageName: "Paket II (Ruang Event Hall + Lobby Bawah + Lobby VIP)",
     zones: ["Event Hall", "Lobby Bawah", "Lobby VIP"],
-    date: "2026-11-22",
+    date: DEMO_RESEPSI,
     days: 1,
     durationText: "1 Hari",
     totalCost: 15000000,

@@ -57,6 +57,37 @@ function StatusDot({ tone = "mint" }) {
   return <span className={`status-dot status-dot-${tone}`} aria-hidden="true" />;
 }
 
+/**
+ * Berapa kartu tarif yang pantas ditampilkan sekaligus di lebar layar ini.
+ *
+ * 0 berarti "tidak usah dipecah": di tiga kolom seluruh daftar muat tanpa
+ * membuat halaman jadi gulungan panjang. Angkanya mengikuti titik putus yang
+ * sama dengan kisinya di CSS — dua kolom di bawah 760px, satu kolom di bawah
+ * 480px — jadi tiap halaman selalu jatuh di jumlah baris yang rapi.
+ *
+ * Mulai dari 0 dengan sengaja: render pertama di browser harus sama persis
+ * dengan yang dikirim server, dan server tidak tahu lebar layar siapa pun.
+ */
+function usePricePageSize() {
+  const [size, setSize] = useState(0);
+
+  useEffect(() => {
+    const satuKolom = window.matchMedia("(max-width: 480px)");
+    const duaKolom = window.matchMedia("(max-width: 760px)");
+    const update = () => setSize(satuKolom.matches ? 4 : duaKolom.matches ? 6 : 0);
+
+    update();
+    satuKolom.addEventListener("change", update);
+    duaKolom.addEventListener("change", update);
+    return () => {
+      satuKolom.removeEventListener("change", update);
+      duaKolom.removeEventListener("change", update);
+    };
+  }, []);
+
+  return size;
+}
+
 export default function SiteApp({ initialTab = DEFAULT_TAB }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [viewMonth, setViewMonth] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1); });
@@ -67,6 +98,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
   const [form, setForm] = useState(EMPTY_FORM);
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [requestedPricePage, setRequestedPricePage] = useState(1);
   const [toast, setToast] = useState(null);
   const [modalBooking, setModalBooking] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -78,12 +110,32 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
   const [formStep, setFormStep] = useState(1);
   const { headerRef, rootRef } = useSiteMotion(displayedTab);
   const stepsPanelRef = useDialogBounce(stepsOpen);
-  // Kuncinya menggabungkan tab dan filter: keduanya mengganti isi kisi, dan
-  // keduanya harus memainkan ulang munculnya kartu satu per satu.
-  const priceGridRef = useGridStagger(`${displayedTab}:${categoryFilter}`);
+
+  // Daftar tarif: disaring kategori dulu, lalu dipecah jadi beberapa halaman
+  // kalau layarnya sempit.
+  const filteredPrices = categoryFilter === "ALL"
+    ? PRICELIST_DATA
+    : PRICELIST_DATA.filter((item) => item.category === categoryFilter);
+  const pricePageSize = usePricePageSize();
+  const pricePageCount = pricePageSize
+    ? Math.max(1, Math.ceil(filteredPrices.length / pricePageSize))
+    : 1;
+  // Halaman yang terakhir diminta bisa saja sudah tidak ada — filternya
+  // menyempit, atau layarnya dilebarkan. Dijepit ke halaman terakhir yang
+  // masih ada, bukan dibiarkan menunjuk ke kisi kosong.
+  const pricePage = Math.min(requestedPricePage, pricePageCount);
+  const visiblePrices = pricePageSize
+    ? filteredPrices.slice((pricePage - 1) * pricePageSize, pricePage * pricePageSize)
+    : filteredPrices;
+  // Kuncinya menggabungkan tab, filter, dan halaman: ketiganya mengganti isi
+  // kisi, dan ketiganya harus memainkan ulang munculnya kartu satu per satu.
+  const priceGridRef = useGridStagger(`${displayedTab}:${categoryFilter}:${pricePage}`);
   const todayKey = useMemo(() => dateToKey(new Date()), []);
   // Bagian yang diminta sebelum tabnya sempat dirender.
   const pendingScrollRef = useRef(null);
+  // Panel "Ringkasan tanggal". Di layar sempit ia tersusun di bawah kalender,
+  // jadi letaknya perlu diketahui saat sebuah tanggal dipilih.
+  const dateDetailRef = useRef(null);
 
   // The hero slides up behind the floating navbar, so the overlap has to match
   // the header exactly at every breakpoint instead of being guessed in CSS.
@@ -262,17 +314,35 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
   }, [bookings, viewMonth, todayKey]);
 
   const selectedEvents = getBookingsOnDate(bookings, selectedDate);
-  const selectedZones = new Set(selectedEvents.flatMap((event) => event.zones));
-  const selectedIsFull = selectedEvents.some((event) => event.isCampusBlock) || selectedZones.size >= 4;
+  // Agenda kampus menutup gedungnya, bukan sebagian zonanya. Tanpa baris ini
+  // panel masih menulis "Tersedia" di sebelah Flamboyan dan Area Luar pada
+  // hari wisuda - tepat di bawah kalimat yang mengatakan tanggalnya penuh.
+  const selectedHasCampusBlock = selectedEvents.some((event) => event.isCampusBlock);
+  const selectedZones = new Set(selectedHasCampusBlock ? zoneNames : selectedEvents.flatMap((event) => event.zones));
+  const selectedIsFull = selectedHasCampusBlock || selectedZones.size >= 4;
   const selectedIsPast = selectedDate < todayKey;
   const monthEvents = calendarDays.filter((day) => day.inCurrentMonth && day.events.length > 0).length;
   const monthAvailable = calendarDays.filter((day) => day.inCurrentMonth && day.status === "available").length;
-  const filteredPrices = categoryFilter === "ALL"
-    ? packages
-    : packages.filter((item) => item.category === categoryFilter);
 
   function showMessage(message, type = "info") {
     setToast({ message, type });
+  }
+
+  /**
+   * Pindah halaman daftar tarif, lalu bawa pandangan kembali ke kartu pertama.
+   *
+   * Tanpa gulirnya, menekan "Berikutnya" di kaki daftar meninggalkan pembaca di
+   * bawah halaman baru yang isinya sudah berganti di atas layar — terasa
+   * seperti tombolnya tidak bekerja.
+   */
+  function goToPricePage(page) {
+    setRequestedPricePage(page);
+
+    const grid = priceGridRef.current;
+    if (!grid) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    grid.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }
 
   // Smooth scrolling lives here rather than in CSS: a global
@@ -367,8 +437,20 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
     setSelectedDate(date);
   }
 
+  /**
+   * Buka sebuah tanggal di panel ringkasan.
+   *
+   * Tanggal penuh tetap bisa dibuka: justru di situlah agendanya tercatat, dan
+   * menutupnya menyembunyikan satu-satunya keterangan yang dicari pengunjung
+   * ketika melihat sel merah - acara apa yang memakai gedung hari itu.
+   * Larangan memesannya tetap berlaku, tapi dipegang tombol "Pilih tanggal"
+   * di panel, bukan oleh sel kalendernya.
+   *
+   * Hari yang sudah lewat masih tertutup: tanggalnya tidak bisa dipesan dan
+   * tidak ada agenda mendatang untuk dibaca di sana.
+   */
   function selectCalendarDate(item) {
-    if (item.isBlocked) return;
+    if (item.isPast) return;
     if (!item.inCurrentMonth) {
       const year = Number(item.date.slice(0, 4));
       const month = Number(item.date.slice(5, 7)) - 1;
@@ -377,6 +459,30 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
       setViewMonth(new Date(year, month, 1));
     }
     setSelectedDate(item.date);
+    revealDateDetail();
+  }
+
+  /**
+   * Bawa panel ringkasan ke layar bila ia tidak terlihat.
+   *
+   * Di telepon panelnya tersusun di bawah kalender, jauh di luar layar.
+   * Menyentuh tanggal 17 di sana mengganti isi panel yang tidak kelihatan -
+   * dari tempat duduk pengunjung, ketukannya seolah tidak melakukan apa-apa,
+   * padahal agenda yang dicarinya baru saja dimuat.
+   *
+   * Di layar lebar panelnya sudah berdampingan dengan kalender, jadi
+   * pemeriksaan letaknya membuat baris ini diam dan halaman tidak melompat.
+   */
+  function revealDateDetail() {
+    requestAnimationFrame(() => {
+      const panel = dateDetailRef.current;
+      if (!panel) return;
+      const { top, bottom } = panel.getBoundingClientRect();
+      const terlihat = top < window.innerHeight - 120 && bottom > 0;
+      if (terlihat) return;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panel.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    });
   }
 
   function updateForm(field, value) {
@@ -555,6 +661,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                     <div><span><strong>{monthAvailable}</strong><small>hari tersedia</small></span></div>
                     <div><span><strong>{monthEvents}</strong><small>hari dengan agenda</small></span></div>
                   </div>
+                  <p className="calendar-demo-note">Data contoh untuk peragaan, bukan jadwal gedung yang sebenarnya.</p>
                   <div className="round-calendar">
                     <div className="weekday-row">{WEEKDAYS.map((day) => <span key={day}>{day}</span>)}</div>
                     <div
@@ -565,10 +672,10 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                         <button
                           key={item.key}
                           type="button"
-                          className={`date-cell date-${item.status}${item.date === selectedDate ? " date-selected" : ""}${item.date === todayKey ? " date-today" : ""}${item.inCurrentMonth ? "" : " date-outside"}${item.isBlocked ? " date-blocked" : ""}`}
+                          className={`date-cell date-${item.status}${item.date === selectedDate ? " date-selected" : ""}${item.date === todayKey ? " date-today" : ""}${item.inCurrentMonth ? "" : " date-outside"}${item.isBlocked ? " date-blocked" : ""}${item.isPast ? " date-past" : ""}`}
                           aria-label={`${item.day} ${MONTHS[Number(item.date.slice(5, 7)) - 1]} ${item.date.slice(0, 4)}, ${item.label}`}
                           aria-pressed={item.date === selectedDate}
-                          disabled={item.isBlocked}
+                          disabled={item.isPast}
                           onClick={() => selectCalendarDate(item)}
                         >
                           <span className="date-cell-head">
@@ -582,11 +689,8 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                                   className={event.isCampusBlock ? "marker-full" : event.status === "Booked" ? "marker-booked" : "marker-pending"}
                                 />
                               ))
-                              : <i className="marker-available" />}
+                              : null}
                             {item.events.length > 3 && <b>+{item.events.length - 3}</b>}
-                          </span>
-                          <span className="calendar-status-label" aria-hidden="true">
-                            {item.isPast ? "Lewat" : item.status === "available" ? "Tersedia" : item.status === "full" ? "Penuh" : "Agenda"}
                           </span>
                         </button>
                       ))}
@@ -596,10 +700,11 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                     <span><StatusDot tone="mint" /> Tersedia</span>
                     <span><StatusDot tone="gold" /> Ada agenda</span>
                     <span><StatusDot tone="coral" /> Penuh / agenda USK</span>
+                    <span><StatusDot tone="slate" /> Sudah lewat</span>
                   </div>
                 </div>
 
-                <aside key={selectedDate} className="date-detail">
+                <aside key={selectedDate} ref={dateDetailRef} className="date-detail">
                   <div className="detail-topline"><span className="detail-icon"><CalendarClock size={18} strokeWidth={2.2} /></span><span className={`availability-pill ${selectedIsFull ? "pill-full" : selectedEvents.length ? "pill-partial" : "pill-open"}`}>{selectedIsFull ? "Penuh" : selectedEvents.length ? "Sebagian tersedia" : "Tersedia"}</span></div>
                   <span className="eyebrow">RINGKASAN TANGGAL</span>
                   <h3>{formatDateID(selectedDate)}</h3>
@@ -609,7 +714,17 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                       {selectedEvents.map((event) => (
                         <article key={event.id} className="event-item">
                           <StatusDot tone={event.status === "Booked" ? "coral" : "gold"} />
-                          <div><strong>{event.eventName}</strong><small>{event.zones.join(" · ")}</small></div>
+                          <div>
+                            <strong>{event.eventName}</strong>
+                            {/* Statusnya ditulis, bukan cuma diwakili warna titiknya:
+                                merah dan kuning tidak terbaca pembaca layar maupun
+                                pengunjung yang buta warna. */}
+                            <small>{event.durationText} · {event.status === "Booked" ? "Terkonfirmasi" : event.status}</small>
+                            {/* Nama pemohon sengaja tidak ditampilkan di sini. Sebagian
+                                di antaranya orang perseorangan - kalender ini halaman
+                                umum, dan daftar agenda tidak perlu menyiarkan namanya. */}
+                            <small>{event.isCampusBlock ? "Agenda USK · seluruh gedung terpakai" : `Zona: ${event.zones.join(" · ")}`}</small>
+                          </div>
                         </article>
                       ))}
                     </div>
@@ -622,7 +737,7 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                     ))}
                   </div>
                   {(selectedIsPast || selectedIsFull) && (
-                    <p className="detail-blocked">{selectedIsPast ? "Tanggal ini sudah lewat, jadi tidak bisa dipesan." : "Seluruh zona pada tanggal ini sudah terpakai."}</p>
+                    <p className="detail-blocked">{selectedIsPast ? "Tanggal ini sudah lewat, jadi tidak bisa dipesan." : selectedHasCampusBlock ? "Seluruh gedung dipakai agenda USK pada tanggal ini, jadi tidak bisa dipesan." : "Seluruh zona pada tanggal ini sudah terpakai."}</p>
                   )}
                   <button type="button" className="button button-primary detail-book" disabled={selectedIsPast || selectedIsFull} onClick={applyCalendarDate}>Pilih tanggal &amp; lihat tarif</button>
                 </aside>
@@ -635,10 +750,10 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
           <section className="site-width page-section">
             <div className="page-title"><span className="eyebrow">TARIF RESMI PENGELOLAAN GEDUNG AAC</span><h1>Daftar paket & tarif</h1><p>Pilih kategori untuk melihat pilihan ruang, cakupan zona, dan tarif dasar.</p></div>
             <div className="filter-row">
-              {["ALL", ...CATEGORIES].map((category) => <button key={category} type="button" className={categoryFilter === category ? "filter-chip selected" : "filter-chip"} onClick={() => setCategoryFilter(category)}>{category === "ALL" ? "Semua kategori" : category}</button>)}
+              {["ALL", ...CATEGORIES].map((category) => <button key={category} type="button" className={categoryFilter === category ? "filter-chip selected" : "filter-chip"} onClick={() => { setCategoryFilter(category); setRequestedPricePage(1); }}>{category === "ALL" ? "Semua kategori" : category}</button>)}
             </div>
             <div className="price-grid" data-own-entrance ref={priceGridRef}>
-              {filteredPrices.map((item) => (
+              {visiblePrices.map((item) => (
                 <article className="price-card" key={item.id}>
                   <div className="price-card-top"><span className="price-category">{item.categoryLabel}</span><span className="price-unit">{item.unit}</span></div>
                   <h2>{item.name}</h2>
@@ -650,6 +765,17 @@ export default function SiteApp({ initialTab = DEFAULT_TAB }) {
                 </article>
               ))}
             </div>
+            {pricePageCount > 1 && (
+              <nav className="pager" aria-label="Halaman daftar tarif">
+                <button type="button" className="pager-step" disabled={pricePage === 1} onClick={() => goToPricePage(pricePage - 1)}>Sebelumnya</button>
+                <div className="pager-numbers">
+                  {Array.from({ length: pricePageCount }, (unused, index) => index + 1).map((page) => (
+                    <button key={page} type="button" className={page === pricePage ? "pager-number selected" : "pager-number"} aria-current={page === pricePage ? "page" : undefined} aria-label={`Halaman ${page}`} onClick={() => goToPricePage(page)}>{page}</button>
+                  ))}
+                </div>
+                <button type="button" className="pager-step" disabled={pricePage === pricePageCount} onClick={() => goToPricePage(pricePage + 1)}>Berikutnya</button>
+              </nav>
+            )}
             <div className="internal-note"><strong>Catatan Internal USK</strong><p>Kegiatan kemahasiswaan dan unit kerja USK tetap memilih paket sesuai untuk penguncian jadwal; penyesuaian tarif mengikuti disposisi Rektorat/BUK.</p></div>
           </section>
         )}

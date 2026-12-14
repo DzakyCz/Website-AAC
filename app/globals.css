@@ -182,14 +182,14 @@ img {
 
 .brand strong {
   color: var(--ink-deep);
-  font-size: 0.91rem;
+  font-size: 1rem;
   letter-spacing: -0.02em;
 }
 
 .brand small {
   margin-top: 0.2rem;
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
 }
 
 .main-nav {
@@ -244,7 +244,7 @@ img {
   color: #3d4f66;
   background: transparent;
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   white-space: nowrap;
   transition: color 180ms ease;
@@ -342,7 +342,7 @@ img {
 .eyebrow {
   display: inline-block;
   color: var(--teal);
-  font-size: 0.64rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -361,7 +361,7 @@ img {
 .hero-overline {
   margin: 2.8rem 0 0.9rem;
   color: #e6dccb;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.18em;
 }
@@ -404,7 +404,7 @@ img {
   max-width: 520px;
   margin: 1.4rem 0 1.75rem;
   color: #efe9dd;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.8;
 }
 
@@ -424,7 +424,7 @@ img {
   border: 1px solid transparent;
   border-radius: 0.65rem;
   cursor: pointer;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 600;
   transition:
     transform 180ms cubic-bezier(0.2, 0.7, 0.25, 1),
@@ -478,7 +478,7 @@ img {
 .hero-footnote {
   margin-top: 3.8rem;
   color: #e6dccb;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -504,7 +504,7 @@ img {
   max-width: 450px;
   margin: 1rem 0 1.35rem;
   color: #35485e;
-  font-size: 0.9rem;
+  font-size: 1rem;
   line-height: 1.8;
 }
 
@@ -565,7 +565,7 @@ img {
 .intro-stats span {
   max-width: 155px;
   color: #efe9dd;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -676,7 +676,7 @@ img {
   max-width: 310px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.66rem;
+  font-size: 0.8125rem;
   line-height: 1.65;
 }
 
@@ -692,7 +692,7 @@ img {
   color: var(--teal);
   background: none;
   cursor: pointer;
-  font-size: 0.64rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -774,7 +774,7 @@ img {
   max-width: none;
   margin: 0 0 0.35rem;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.7;
 }
 
@@ -850,7 +850,7 @@ img {
      terang, hanya titik awal dan akhirnya yang kini netral. */
   background: #f2f4f6;
   cursor: pointer;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
 }
@@ -918,14 +918,14 @@ img {
 
 .calendar-summary strong {
   color: var(--ink-deep);
-  font-size: 0.88rem;
+  font-size: 1rem;
   line-height: 1.1;
 }
 
 .calendar-summary small {
   margin-top: 0.15rem;
   color: var(--muted);
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -938,11 +938,30 @@ img {
 .weekday-row {
   padding: 0 0.15rem 0.7rem;
   color: var(--muted);
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+
+/* Ukuran balik halamannya disetel per titik potong karena gridnya berubah
+   bentuk, bukan cuma mengecil: 640x430 di layar lebar, 332x412 saat kalender
+   dan panelnya masih berdampingan di layar sedang, lalu 311x273 begitu
+   keduanya menumpuk. Sudut yang terangkat ikut panjang diagonalnya, jadi satu
+   set angka saja memberi 1,23 di satu lebar dan 1,08 atau 1,55 di lebar lain.
+   Angka di bawah ini diukur satu per satu sampai ketiganya jatuh di sekitar
+   1,2 dan tidak ada sisi yang keluar kartu.
+
+   Perspektifnya properti .round-calendar, bukan fungsi di dalam transform:
+   sebagai properti, titik hilangnya di tengah kartu - pembaca duduk di depan
+   kalender. Sebagai fungsi, titik itu pindah ke sudut engselnya, dan
+   lembarannya terbaca dilihat dari pojok kiri atas, menjulur jauh keluar
+   kartu. */
+.round-calendar {
+  --turn-depth: 130px;
+  --turn-shift: 14px;
+  perspective: 1500px;
 }
 
 .calendar-days {
@@ -962,10 +981,11 @@ img {
   border: 1px solid transparent;
   border-radius: 0.65rem;
   color: var(--ink);
-  /* Selalu sewarna kartunya: saat diam sel tidak boleh terlihat sebagai ubin,
-     hanya isinya yang membedakan. Dulu #f6f1e6 menyamai kartu krem; sekarang
-     putih menyamai kartu putih. */
-  background: #ffffff;
+  /* Statusnya dibawa latar selnya, bukan lagi kata di dalamnya: hijau berarti
+     masih bisa dipesan, merah berarti tidak. Nada mudanya dipilih supaya angka
+     tanggal tetap jauh di atas ambang kontras - tinta #112840 di atas hijau ini
+     13,9:1. */
+  background: #e9f4ee;
   cursor: pointer;
   text-align: left;
   transition:
@@ -976,23 +996,58 @@ img {
     opacity 180ms ease;
 }
 
-.date-cell:not(.date-blocked):hover {
+/* Sel penuh ikut terangkat saat disentuh: sejak tanggal penuh bisa dibuka
+   untuk membaca agendanya, ia harus terasa bisa diklik seperti yang lain.
+   Hanya hari yang sudah lewat yang diam. */
+.date-cell:not(.date-past):hover {
   transform: translateY(-2px);
   border-color: rgba(17, 40, 64, 0.1);
-  background: #ffffff;
   box-shadow: 0 5px 12px rgba(23, 48, 79, 0.07);
 }
 
-/* Past dates and full dates: visibly out of play, and not clickable. The
-   label stays legible so the reason is still readable. */
-.date-cell.date-blocked {
-  cursor: not-allowed;
-  opacity: 0.55;
+.date-cell:not(.date-blocked):hover {
+  background: #daefe3;
 }
 
-.date-cell.date-blocked .date-number {
+/* Merahnya dipekatkan, bukan diganti hijau: warnanya adalah keterangan
+   statusnya, dan status itu tidak berubah karena kursor lewat. */
+.date-cell.date-full:not(.date-past):hover {
+  background: #f2d5cc;
+}
+
+/* Penuh: merah. Tidak bisa dipesan lagi, tapi harinya belum lewat. */
+.date-cell.date-full {
+  background: #f8e5df;
+}
+
+/* Sudah lewat: abu. Ditulis sesudah .date-full dengan kekhususan yang sama,
+   jadi hari yang lewat tetap abu meski dulunya penuh - penuh atau tidak sudah
+   tidak ada artinya untuk hari yang terlewat. */
+.date-cell.date-past {
+  background: #eaedf0;
+}
+
+/* Keduanya di luar permainan dan tidak bisa diklik. Angkanya diredam, bukan
+   dicoret.
+
+   Opasitasnya dikembalikan ke 1: aturan global button:disabled meredupkannya
+   ke 0,48, dan pada nilai itu merah dan abunya luntur jadi nyaris putih -
+   justru menghapus keterangan yang baru saja dipindahkan ke latar sel. Yang
+   menandai sel ini di luar permainan sekarang warnanya sendiri, angka yang
+   diredam, dan atribut disabled-nya. */
+.date-cell.date-blocked {
+  opacity: 1;
+}
+
+/* Hanya hari yang lewat yang benar-benar mati; angkanya diredam, bukan
+   dicoret. Tanggal penuh angkanya tetap pekat karena selnya masih bisa
+   dibuka. */
+.date-cell.date-past {
+  cursor: not-allowed;
+}
+
+.date-cell.date-past .date-number {
   color: var(--muted);
-  text-decoration: line-through;
 }
 
 .date-cell:active {
@@ -1014,7 +1069,7 @@ img {
   place-items: center;
   border-radius: 50%;
   color: var(--ink-deep);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1;
   transition: color 180ms ease, background-color 180ms ease;
@@ -1052,37 +1107,23 @@ img {
 
 .calendar-markers b {
   color: var(--muted);
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
-.calendar-status-label {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  color: #528469;
-  font-size: 0.52rem;
-  font-weight: 700;
-  line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.date-pending .calendar-status-label,
-.date-booked .calendar-status-label {
-  color: #9a6f26;
-}
-
-.date-full .calendar-status-label {
-  color: var(--coral);
-}
-
+/* Bulan berikutnya dibuka seperti lembar kalender yang dibalik: engselnya di
+   sudut kiri atas dan sudut kanan bawah yang terangkat paling jauh, jadi
+   sapuannya datang dari kanan bawah menuju kiri atas. Bulan sebelumnya
+   memutar balik lewat sudut yang berseberangan, supaya arahnya terasa
+   seperti membalik lembar kembali. */
 .month-forward {
-  animation: calendar-slide-forward 280ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  transform-origin: 0% 0%;
+  animation: calendar-page-turn 480ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
 }
 
 .month-backward {
-  animation: calendar-slide-backward 280ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  transform-origin: 100% 100%;
+  animation: calendar-page-turn-back 480ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
 }
 
 .date-outside {
@@ -1095,7 +1136,7 @@ img {
   border-radius: 0.6rem;
   color: #7a3b30;
   background: var(--coral-pale);
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -1106,15 +1147,16 @@ img {
 
 /* Sel terpilih satu-satunya yang boleh berisi di antara sel putih lainnya.
    Nada abu dingin, bukan krem, supaya sewarna keluarga halaman. */
+/* Latar sel sudah dipakai untuk status, jadi pilihan ditandai garis tepi
+   navy dan lingkaran hijau di angkanya - bukan dengan latar abu, yang kini
+   berarti "sudah lewat". */
 .date-selected {
   opacity: 1;
-  border-color: rgba(23, 48, 79, 0.18);
-  background: #eef1f5;
+  border-color: var(--ink-deep);
 }
 
 .date-selected:hover {
-  border-color: rgba(23, 48, 79, 0.3);
-  background: #eef1f5;
+  border-color: var(--ink-deep);
 }
 
 /* Hijau yang sama persis dengan label "Tersedia" di sel tanggal (#528469),
@@ -1131,6 +1173,19 @@ img {
   z-index: 1;
 }
 
+/* Pita peringatan di kartu kalender. Selama INITIAL_BOOKINGS masih berisi
+   data karangan, baris inilah yang memberi tahu pengunjung - jangan dihapus
+   tanpa mengosongkan datanya lebih dulu. */
+.calendar-demo-note {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.55rem;
+  background: #fdf4df;
+  color: #7a5c12;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1145,7 +1200,7 @@ img {
   align-items: center;
   gap: 0.38rem;
   color: var(--muted);
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -1169,11 +1224,19 @@ img {
   background: var(--coral);
 }
 
+/* Abu untuk hari yang sudah lewat. Dipakai hanya di legenda kalender. */
+.status-dot-slate {
+  background: #8c98a6;
+}
+
 .date-detail {
   display: flex;
   align-self: start;
   flex-direction: column;
   padding: clamp(1.3rem, 3vw, 2rem);
+  /* Panel ini digulirkan ke layar saat sebuah tanggal dipilih di telepon;
+     tanpa margin ini bilah kepala yang melayang menutupi judul tanggalnya. */
+  scroll-margin-top: calc(var(--header-overlay) + 1rem);
   background: #ffffff;
   box-shadow: none;
   animation: calendar-detail-enter 260ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
@@ -1200,7 +1263,7 @@ img {
 .availability-pill {
   padding: 0.45rem 0.68rem;
   border-radius: 999px;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -1230,14 +1293,16 @@ img {
 .detail-subtitle {
   margin: 0.45rem 0 0.8rem;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
 .event-list {
   display: grid;
   gap: 0.5rem;
-  max-height: 150px;
+  /* Tiap agenda kini tiga baris, bukan dua. Pada 150px kartu kedua terpotong
+     di tengah baris dan tidak terlihat masih ada lanjutannya. */
+  max-height: 232px;
   overflow: auto;
   margin-bottom: 0.5rem;
 }
@@ -1263,13 +1328,13 @@ img {
 
 .event-item strong {
   color: var(--ink);
-  font-size: 0.64rem;
+  font-size: 0.8125rem;
 }
 
 .event-item small {
   margin-top: 0.2rem;
   color: var(--muted);
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -1283,6 +1348,7 @@ img {
 .zone-row {
   display: flex;
   align-items: center;
+  gap: 0.45rem;
   justify-content: space-between;
   gap: 0.3rem;
   min-width: 0;
@@ -1291,18 +1357,20 @@ img {
   border-radius: 0.7rem;
   color: #4a7060;
   background: rgba(255, 254, 250, 0.7);
-  font-size: 0.56rem;
+  font-size: 0.75rem;
 }
 
+/* Membungkus, bukan dipotong. Di panel detail yang sempit nama terpanjang
+   ("Flamboyan Lt. III", "Area Luar Gedung") lebih lebar dari kotaknya; dengan
+   elipsis, namanya terpenggal tanpa cara apa pun untuk membacanya utuh. */
 .zone-row span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .zone-row b {
   flex: 0 0 auto;
-  font-size: 0.51rem;
+  font-size: 0.75rem;
 }
 
 .zone-locked {
@@ -1344,7 +1412,7 @@ img {
   max-width: 600px;
   margin: 0.85rem 0 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 1rem;
   line-height: 1.7;
 }
 
@@ -1362,7 +1430,7 @@ img {
   color: #657770;
   background: rgba(255, 254, 250, 0.68);
   cursor: pointer;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   transition: all 160ms ease;
 }
@@ -1381,6 +1449,9 @@ img {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+  /* Pindah halaman menggulir balik ke sini. Tanpa jarak ini, baris pertama
+     berhenti tepat di bawah navbar yang melayang. */
+  scroll-margin-top: calc(var(--header-overlay) + 1rem);
 }
 
 .price-card {
@@ -1417,13 +1488,13 @@ img {
   border-radius: 999px;
   color: var(--teal-dark);
   background: #e4efe6;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .price-unit {
   color: #8a9690;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -1439,7 +1510,7 @@ img {
 .price-zones {
   margin: 0.55rem 0 1rem;
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 
@@ -1461,7 +1532,7 @@ img {
 
 .price-amount small {
   color: #85918a;
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
@@ -1471,13 +1542,79 @@ img {
   margin-top: 0.8rem;
 }
 
+/* Pemecah halaman daftar tarif. Hanya muncul kalau kisinya memang dipecah —
+   di layar lebar seluruh daftar tetap utuh dan nav ini tidak dirender sama
+   sekali, bukan sekadar disembunyikan. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.4rem;
+}
+
+.pager-numbers {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.pager-step,
+.pager-number {
+  min-height: 42px;
+  border: 1px solid #dfe5dc;
+  border-radius: 999px;
+  color: #4a5a63;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: transform 180ms cubic-bezier(0.2, 0.7, 0.25, 1), border-color 180ms ease, background-color 180ms ease;
+}
+
+.pager-step {
+  padding: 0 0.95rem;
+}
+
+/* Persegi, bukan lonjong: angkanya cuma satu huruf, dan padding mendatar yang
+   sama dengan tombol teks akan membuatnya tampak kempis. */
+.pager-number {
+  width: 42px;
+  padding: 0;
+}
+
+.pager-step:hover:not(:disabled),
+.pager-number:hover:not(.selected) {
+  transform: translateY(-2px);
+  border-color: rgba(27, 63, 102, 0.3);
+}
+
+.pager-step:active:not(:disabled),
+.pager-number:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.pager-number.selected {
+  border-color: var(--ink);
+  color: white;
+  background: var(--ink);
+  cursor: default;
+}
+
+/* Tombol mati tidak ikut bergerak saat disinggahi, jadi gerakan di halaman ini
+   selalu berarti "ini bisa diklik". */
+.pager-step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .internal-note {
   margin-top: 1.5rem;
   padding: 1.1rem 1.25rem;
   border: 1px solid #e6dccb;
   border-radius: 1rem;
   background: #efe9dd;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
 }
 
 .internal-note strong {
@@ -1518,7 +1655,7 @@ img {
 }
 
 .booking-modal .booking-heading p {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -1594,7 +1731,7 @@ img {
 
 .chosen-summary dt {
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1603,7 +1740,7 @@ img {
 .chosen-summary dd {
   margin: 0.2rem 0 0;
   color: var(--ink-deep);
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -1611,7 +1748,7 @@ img {
 .chosen-hint {
   margin: 0 0 0.6rem;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -1631,7 +1768,7 @@ img {
   padding-top: 0.5rem;
   border-top: 2px solid var(--line);
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -1649,7 +1786,7 @@ img {
   border-radius: 50%;
   color: var(--ink-deep);
   background: var(--line);
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .form-steps li[aria-current="step"] span {
@@ -1732,7 +1869,7 @@ img {
   max-width: 62ch;
   margin: 0;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 
@@ -1757,7 +1894,7 @@ img {
   display: block;
   margin-bottom: 0.55rem;
   color: #516963;
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1798,13 +1935,13 @@ img {
 
 .choice-card strong {
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
 }
 
 .choice-card small {
   margin-top: 0.2rem;
   color: var(--muted);
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -1819,7 +1956,7 @@ img {
   gap: 0.4rem;
   min-width: 0;
   color: #536a63;
-  font-size: 0.64rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -1832,7 +1969,7 @@ img {
   border-radius: 0.75rem;
   color: var(--ink);
   background: #fdfbf6;
-  font-size: 0.73rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
@@ -1860,12 +1997,12 @@ img {
   padding: 0.85rem;
   border: 1px solid;
   border-radius: 0.8rem;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
 .conflict-message strong {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
 }
 
 .conflict-message.clear {
@@ -1912,7 +2049,7 @@ img {
   gap: 0.7rem;
   padding-block: 0.65rem;
   border-top: 1px solid rgba(255, 255, 255, 0.13);
-  font-size: 0.64rem;
+  font-size: 0.8125rem;
 }
 
 .cost-line span {
@@ -1929,7 +2066,7 @@ img {
   padding: 0.8rem;
   border-radius: 0.9rem;
   background: rgba(255, 255, 255, 0.09);
-  font-size: 0.63rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -1945,7 +2082,7 @@ img {
   border-radius: 999px;
   color: #f5ebd6;
   background: rgba(255, 255, 255, 0.13);
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   font-style: normal;
   font-weight: 600;
 }
@@ -1962,7 +2099,7 @@ img {
 
 .cost-total span {
   color: #c4d2cb;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -1984,19 +2121,19 @@ img {
 
 .payment-note strong {
   color: var(--gold-on-dark);
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
 }
 
 .payment-note span {
   color: #ddd3c0;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   line-height: 1.55;
 }
 
 .cost-note {
   margin: 0.8rem 0 0;
   color: #c7d4ce;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   line-height: 1.55;
 }
 
@@ -2049,7 +2186,7 @@ img {
 .footer-main p {
   margin: 0;
   color: #ddd3c0;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
 }
 
 .footer-links {
@@ -2061,7 +2198,7 @@ img {
 .footer-label {
   margin-bottom: 0.18rem;
   color: #9fb3c8;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -2075,7 +2212,7 @@ img {
   color: #e6dccb;
   background: none;
   cursor: pointer;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
 }
 
 .footer-links button:hover {
@@ -2092,7 +2229,7 @@ img {
   max-width: 250px;
   margin: 0;
   color: #ddd3c0;
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
   line-height: 1.65;
 }
 
@@ -2106,7 +2243,7 @@ img {
   border-radius: 999px;
   color: var(--gold-on-dark);
   background: rgba(255, 255, 255, 0.07);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-decoration: none;
   transition: background-color 180ms ease, transform 180ms ease;
@@ -2124,7 +2261,7 @@ img {
   padding-block: 1rem;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   color: #b7c5d3;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .toast {
@@ -2138,7 +2275,7 @@ img {
   border-radius: 1rem;
   color: white;
   box-shadow: var(--shadow);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   animation: toast-enter 220ms ease both;
 }
@@ -2200,13 +2337,13 @@ img {
 
 .reservation-modal dt {
   color: var(--muted);
-  font-size: 0.61rem;
+  font-size: 0.75rem;
 }
 
 .reservation-modal dd {
   margin: 0.2rem 0 0;
   color: var(--ink);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -2277,14 +2414,47 @@ img {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes calendar-slide-forward {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
+/* Sumbu putarnya (1, -1, 0) tegak lurus diagonal utama, jadi titik engselnya
+   diam dan sudut di seberangnya yang menyapu keluar bidang.
+
+   Bingkai terakhirnya "transform: none", bukan rotasi nol derajat: matriks 3D
+   yang tertinggal memaksa gridnya dirasterkan sendiri, dan angka tanggalnya
+   tetap sedikit buram setelah animasinya selesai. */
+/* Sudutnya 18 derajat dan lembarannya dimundurkan 90px lebih dulu. Tanpa
+   mundur itu seluruh gridnya maju ke arah pembaca sekaligus - proyeksi
+   perspektif membesarkannya, dan baris pertamanya naik menutupi pita "Data
+   contoh" di atasnya. Terukur: sudah tidak menyentuh pita itu lagi, dan
+   keempat sisinya tetap di dalam kartu. */
+@keyframes calendar-page-turn {
+  from {
+    opacity: 0.25;
+    transform: rotate3d(1, -1, 0, 24deg)
+      translate3d(calc(-1 * var(--turn-shift)), calc(-0.4 * var(--turn-shift)), calc(-1 * var(--turn-depth)));
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-@keyframes calendar-slide-backward {
-  from { opacity: 0; transform: translateX(-12px); }
-  to { opacity: 1; transform: translateX(0); }
+/* Mundur satu bulan membalik lembarnya ke arah sebaliknya: sudutnya negatif
+   supaya sudut kiri atas yang terangkat, bukan tenggelam ke belakang. */
+@keyframes calendar-page-turn-back {
+  from {
+    opacity: 0.25;
+    transform: rotate3d(1, -1, 0, -24deg)
+      translate3d(var(--turn-shift), calc(0.4 * var(--turn-shift)), calc(-1 * var(--turn-depth)));
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes calendar-detail-enter {
@@ -2293,6 +2463,14 @@ img {
 }
 
 @media (max-width: 1020px) {
+  /* Kalender dan panelnya masih berdampingan di sini, jadi gridnya yang
+     paling sempit sekaligus paling jangkung sepanjang rentang ini. */
+  .round-calendar {
+    --turn-depth: 88px;
+    --turn-shift: 10px;
+    perspective: 800px;
+  }
+
   /* Below this width the four labels can no longer sit beside the logo, so
      the bar carries a toggle and the links move into a panel. There is no
      in-between state where the nav scrolls sideways. */
@@ -2371,6 +2549,15 @@ img {
     --header-overlay: 88px;
   }
 
+  /* Panelnya sudah turun ke bawah kalender, jadi gridnya melebar kembali dan
+     jadi mendatar - perspektifnya dirapatkan supaya sudutnya tetap terangkat
+     sejelas di layar lebar. */
+  .round-calendar {
+    --turn-depth: 40px;
+    --turn-shift: 8px;
+    perspective: 900px;
+  }
+
   .site-width {
     width: min(100% - 32px, 620px);
   }
@@ -2396,16 +2583,16 @@ img {
   }
 
   .brand strong {
-    font-size: 0.82rem;
+    font-size: 0.9375rem;
   }
 
   .brand small {
-    font-size: 0.56rem;
+    font-size: 0.75rem;
   }
 
   .nav-link {
     padding: 0.62rem 0.72rem;
-    font-size: 0.7rem;
+    font-size: 0.875rem;
   }
 
   .nav-link.active::after {
@@ -2510,7 +2697,7 @@ img {
   }
 
   .brand strong {
-    font-size: 0.72rem;
+    font-size: 0.875rem;
   }
 
   .nav-toggle {
@@ -2527,7 +2714,7 @@ img {
   .nav-link {
     gap: 0.3rem;
     padding: 0.55rem 0.64rem;
-    font-size: 0.6rem;
+    font-size: 0.75rem;
   }
 
   .hero {
@@ -2545,7 +2732,7 @@ img {
 
   .hero-description {
     max-width: 390px;
-    font-size: 0.82rem;
+    font-size: 0.9375rem;
   }
 
   .steps-modal {
@@ -2590,7 +2777,7 @@ img {
   }
 
   .calendar-summary small {
-    font-size: 0.52rem;
+    font-size: 0.75rem;
   }
 
   .calendar-days {
@@ -2611,15 +2798,11 @@ img {
   .date-number {
     width: 29px;
     height: 29px;
-    font-size: 0.65rem;
+    font-size: 0.8125rem;
   }
 
   .calendar-markers {
     min-height: 7px;
-  }
-
-  .calendar-status-label {
-    display: none;
   }
 
   .calendar-markers i {
@@ -2633,16 +2816,21 @@ img {
   }
 
   .calendar-legend > span {
-    font-size: 0.55rem;
+    font-size: 0.75rem;
   }
 
+  /* Satu kolom di layar sempit. Dengan dua kolom, nama zona terpanjang
+     ("Flamboyan Lt. III", "Area Luar Gedung") butuh 91-101px sementara
+     kotaknya hanya 82px, jadi namanya dipotong elipsis tanpa cara apa pun
+     untuk membacanya utuh. */
   .zone-list {
+    grid-template-columns: 1fr;
     gap: 0.3rem;
   }
 
   .zone-row {
     padding: 0.45rem;
-    font-size: 0.51rem;
+    font-size: 0.75rem;
   }
 
 .price-grid {
@@ -2681,7 +2869,7 @@ img {
   }
 
   .footer-identity .eyebrow {
-    font-size: 0.53rem;
+    font-size: 0.75rem;
   }
 
   .footer-main h2 {
